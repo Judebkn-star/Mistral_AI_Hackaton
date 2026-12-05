@@ -30,3 +30,6 @@ Thumbs.db
 # Données locales (chDB) et résultats générés
 .data/
 *.tsbuildinfo
+
+# Python (paquets installés en local)
+*.egg-info/

@@ -27,3 +27,25 @@ Timestral prévoit chaque service. Quand la réalité sort de la fourchette, des
 1. Copiez `.env.example` en `.env`.
 2. Remplissez vos clés.
 3. Ne commitez jamais `.env`. Ce dépôt est public, et il part au jury.
+
+## Lancer en local
+
+Agents (Python), sans clés, avec les faux scénarios :
+
+```bash
+cd agents
+pip install -e ".[dev]"
+python -m sentinelle_agents.cli --stub traffic_spike   # ou payment_v23, cart_slow
+pytest
+```
+
+Front (React), en maquette :
+
+```bash
+cd front
+npm install
+npm run dev            # http://localhost:5173
+VITE_API=1 npm run dev # contre le back FastAPI sur le port 8000
+```
+
+Le format des échanges est dans [docs/CONTRAT.md](docs/CONTRAT.md).

@@ -2,25 +2,24 @@
 
 Plan du samedi 5 décembre 2026. Rendu à **16h00**, sans retard possible.
 
-- **Suivi en direct :** chaque rôle a son issue. Chaque personne s'assigne l'issue de son rôle et coche là-bas.
+- **Suivi en direct :** chaque rôle a son issue, assignée à son responsable. Cochez dans l'issue.
 - **Décisions :** [SPECS.md](SPECS.md). Si une décision change, modifiez SPECS.md et prévenez l'équipe.
 - Les tâches **preuve minimum** ne tombent jamais, même en retard.
 - Les tâches **bonus** tombent les premières.
 
 ## Équipe
 
-| Rôle | Fait quoi | Issue |
-|---|---|---|
-| Capitaine | Inscription, mentors, jalons, rendu | [#1](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/1) |
-| SQL | Télémétrie, Timestral, backtest | [#2](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/2) |
-| Python | Agents et Langfuse | [#3](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/3) |
-| Front | App React, 2 vues et page mobile | [#4](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/4) |
-| FastAPI | Back, rejeu, temps réel, « oui » mobile | [#5](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/5) |
-| Design | Pitch, vidéo, README du jury | [#6](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/6) |
+| Rôle | Qui | Fait quoi | Issue |
+|---|---|---|---|
+| Capitaine | @aekzer | Inscription, mentors, jalons, rendu | [#1](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/1) |
+| SQL | @nataliamedranosow | Télémétrie, Timestral, backtest | [#2](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/2) |
+| Python | @Judebkn-star | Agents et Langfuse | [#3](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/3) |
+| Front | @Judebkn-star | App React, 2 vues et page mobile | [#4](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/4) |
+| FastAPI | @aekzer | Back, rejeu, temps réel, « oui » mobile | [#5](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/5) |
+| Design | @Assokev | Pitch, vidéo, README du jury | [#6](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/6) |
 
-- Le rôle Capitaine s'ajoute à un autre rôle.
-- À 4 personnes, la personne Python prend aussi FastAPI.
-- Pendant la démo : Design parle, Front pilote l'app, Python répond aux questions.
+- Équipe de 4. @aekzer a Capitaine et FastAPI. @Judebkn-star a Front et Python.
+- Pendant la démo : @Assokev parle. @Judebkn-star pilote l'app, puis répond aux questions.
 
 ## Jalons
 
@@ -53,7 +52,7 @@ Plan du samedi 5 décembre 2026. Rendu à **16h00**, sans retard possible.
 
 ### Capitaine : inscription, mentors, jalons, rendu
 
-Issue : [#1](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/1). Ce rôle s'ajoute à un autre rôle.
+Qui : @aekzer. Issue : [#1](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/1). Va avec le rôle FastAPI.
 
 - [ ] `12h30` Inscrire l'équipe.
 - [ ] `12h30` Demander à un mentor ClickHouse si le jury injecte sa propre panne, et sous quelle forme. Écrire la réponse dans `docs/SPECS.md`, section « Hypothèses ».
@@ -68,7 +67,7 @@ Issue : [#1](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/1). Ce r
 
 ### SQL : télémétrie, Timestral, backtest
 
-Issue : [#2](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/2).
+Qui : @nataliamedranosow. Issue : [#2](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/2).
 
 - [ ] `12h30` Lancer le téléchargement de Timestral (poids de 837 Mo) : github.com/mistralai/timestral.
 - [ ] `12h45` Récupérer le resource pack sur le Discord Mistral. Charger la télémétrie de la track 2 dans ClickHouse.
@@ -86,7 +85,7 @@ Issue : [#2](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/2).
 
 ### Python : agents et Langfuse
 
-Issue : [#3](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/3). À 4 personnes, la personne Python prend aussi les tâches FastAPI.
+Qui : @Judebkn-star. Issue : [#3](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/3). Va avec le rôle Front.
 
 - [ ] `13h00` Créer le projet Langfuse. Vérifier que le jury peut lire les traces.
 - [ ] `13h00` Noter le prix de Mistral Large 4 et de Mistral Small, pour le coût par run.
@@ -104,10 +103,10 @@ Issue : [#3](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/3). À 4
 
 ### Front : app React, 2 vues et page mobile
 
-Issue : [#4](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/4).
+Qui : @Judebkn-star. Issue : [#4](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/4). Va avec le rôle Python.
 
 - [ ] `13h00` Créer l'app React avec 2 vues : le tableau de bord et la salle de contrôle.
-- [ ] `13h00` Poser le look « salle de contrôle de nuit » : bleu nuit, or, rouge pour les pannes.
+- [ ] `13h00` Poser le look clair inspiré d'incident.io (accent unique, rouge pour les pannes), avec un mode sombre.
 - [ ] `13h45` Salle de contrôle : la courbe en direct, dans la fourchette de Timestral.
 - [ ] `13h45` Salle de contrôle : le plan de l'Orchestrateur (chaque étape et son acteur) et les messages des agents en direct.
 - [ ] `13h45` Le bouton de démo à 3 pannes.
@@ -118,7 +117,7 @@ Issue : [#4](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/4).
 
 ### FastAPI : back, rejeu, temps réel, « oui » mobile
 
-Issue : [#5](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/5). À 4 personnes, la personne Python prend ce rôle.
+Qui : @aekzer. Issue : [#5](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/5). Va avec le rôle Capitaine.
 
 - [ ] `13h00` Créer le back FastAPI. Il lit les clés dans `.env`.
 - [ ] `13h45` Rejouer la télémétrie dans ClickHouse comme du direct, à ×60 (1 seconde = 1 minute).
@@ -130,7 +129,7 @@ Issue : [#5](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/5). À 4
 
 ### Design : pitch, vidéo, README du jury
 
-Issue : [#6](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/6).
+Qui : @Assokev. Issue : [#6](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/6).
 
 - [ ] `13h45` Écrire le pitch de 5 minutes, au format du jury : la panne, le plan de l'Orchestrateur, le SQL et l'appel à Timestral, la décision avec sa fourchette, la trace Langfuse avec latence et coût.
 - [ ] `13h45` Finir sur la phrase : « Timestral voit venir. Les agents débattent. L'humain décide. »
