@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+/* Sentinelle : clair et chaud, avec un mode sombre aux mêmes couleurs (docs/SPECS.md).
+   L'accent orange sert aux actions. Le rouge sert seulement aux données en panne. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  --bg: #faf7f2;
+  --glow: rgba(242, 85, 51, 0.12);
+  --panel: #ffffff;
+  --panel-2: #f5f0e9;
+  --line: #ece5db;
+  --ink: #1d1a16;
+  --muted: #7a7168;
+  --accent: #f25533;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(242, 85, 51, 0.12);
+  --red: #c8291c;
+  --red-soft: rgba(200, 41, 28, 0.09);
+  --green: #1d8a4e;
+  --blue: #4f63d8;
+  --plum: #a3478e;
+  --amber: #a86a12;
+  --band: rgba(29, 26, 22, 0.08);
+  --term: #1c1b29;
+  --term-ink: #e9e7f2;
+  --term-muted: #9894ad;
+  --stage-from: #fde7da;
+  --stage-to: #f4683f;
+  --shadow: 0 1px 2px rgba(40, 25, 10, 0.05), 0 12px 32px rgba(40, 25, 10, 0.07);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #12100e;
+  --glow: rgba(255, 106, 69, 0.1);
+  --panel: #1c1916;
+  --panel-2: #26221e;
+  --line: #35302a;
+  --ink: #f3eee8;
+  --muted: #a39a90;
+  --accent: #ff6a45;
+  --accent-ink: #1a0d08;
+  --accent-soft: rgba(255, 106, 69, 0.16);
+  --red: #ff5b4f;
+  --red-soft: rgba(255, 91, 79, 0.13);
+  --green: #3ccf7e;
+  --blue: #8d9bff;
+  --plum: #e08bd0;
+  --amber: #e7a948;
+  --band: rgba(243, 238, 232, 0.1);
+  --term: #0d0c15;
+  --term-ink: #e9e7f2;
+  --term-muted: #8e8aa3;
+  --stage-from: #2a1a14;
+  --stage-to: #8a2e17;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-green: var(--green);
+  --color-blue: var(--blue);
+  --color-plum: var(--plum);
+  --color-amber: var(--amber);
+  --color-term: var(--term);
+  --color-term-ink: var(--term-ink);
+  --color-term-muted: var(--term-muted);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-serif-display), Georgia, serif;
+  --shadow-card: var(--shadow);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+.glow-top {
+  background: radial-gradient(1100px 520px at 50% -140px, var(--glow), transparent 70%);
+}
+.stage {
+  background: linear-gradient(180deg, var(--stage-from) 0%, color-mix(in srgb, var(--stage-from) 55%, var(--stage-to)) 62%, var(--stage-to) 100%);
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.chip-orch { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }
+.chip-critic { background: color-mix(in srgb, var(--plum) 15%, transparent); color: var(--plum); }
+.chip-judge { background: color-mix(in srgb, var(--amber) 17%, transparent); color: var(--amber); }
+.chip-human { background: color-mix(in srgb, var(--green) 15%, transparent); color: var(--green); }
+.chip-system { background: var(--panel-2); color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
