@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import AppBar from "@/components/app/AppBar";
 import LiveChart from "@/components/app/LiveChart";
+import PixelScene from "@/components/PixelScene";
 import ServiceMap from "@/components/three/ServiceMapLazy";
 import { DecisionCard, Feed, PlanStepper } from "@/components/app/Investigation";
 import { useSentinelle } from "@/lib/store";
@@ -37,6 +38,15 @@ export default function SallePage() {
   return (
     <div className="glow-top min-h-screen">
       <AppBar />
+      <section className="px-grid relative h-[200px] overflow-hidden border-b border-line">
+        <PixelScene variant="band" alarm={!!inv && inv.status !== "resolved"} />
+        <div className="relative z-10 flex h-full flex-col items-center justify-center px-24 text-center">
+          <p className="font-mono text-[12px] uppercase text-muted">Control room · {s.mode === "live" ? "live" : "offline demo"}</p>
+          <h1 className="mt-2 font-serif text-[40px] leading-none sm:text-[56px]">
+            {!inv ? "Sentinelle is on call." : inv.status === "resolved" ? "Back inside the band." : inv.status === "awaiting_approval" ? "Waiting for your yes." : "Agents are investigating."}
+          </h1>
+        </div>
+      </section>
       <main className="mx-auto grid max-w-[1500px] gap-5 px-5 py-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <ServiceMap status={status} selected={service} onSelect={setService} />
