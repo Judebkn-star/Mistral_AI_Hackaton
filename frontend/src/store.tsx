@@ -128,7 +128,15 @@ function reduceEvent(st: State, e: SSEEvent): State {
       return { ...st, inv: { ...inv!, mobilePath: d.mobile_path, status: "awaiting_approval" } };
     case "approved":
       if (!mine) return st;
-      return { ...st, inv: { ...inv!, approved: d.answer, status: d.answer === "yes" ? "approved" : "rejected" } };
+      return {
+        ...st,
+        inv: {
+          ...inv!,
+          approved: d.answer,
+          status: d.answer === "yes" ? "approved" : "rejected",
+          plan: inv!.plan.map((p) => (p.step === 8 ? { ...p, status: "done" } : p)),
+        },
+      };
     case "action_executed":
       if (!mine) return st;
       return { ...st, inv: { ...inv!, executed: { messages: d.messages ?? [] } } };
@@ -181,7 +189,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const close = openStream(
       (e) => {
         dispatch({ t: "ev", e });
-        if (e.type === "resolved" || e.type === "approved" || e.type === "decision") {
+        if (e.type === "resolved" || e.type === "approved" || e.type === "decision" || e.type === "approval_requested") {
           api.investigations().then((v) => dispatch({ t: "list", v })).catch(() => {});
         }
         if (e.type === "injection") api.investigations().then((v) => dispatch({ t: "list", v })).catch(() => {});

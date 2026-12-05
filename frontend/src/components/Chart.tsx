@@ -2,19 +2,21 @@ import { useMemo } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { ForecastPoint, Metric, METRIC_LABEL, SeriesPoint, fmtMetric } from "../api";
 
+const parseTs = (ts: string) => Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(ts) ? ts : `${ts}Z`);
+
 export function buildRows(points: SeriesPoint[], forecast: ForecastPoint[]) {
   const m = new Map<number, any>();
   for (const p of points) {
-    const t = Date.parse(p.ts);
+    const t = parseTs(p.ts);
     m.set(t, {
       t, value: p.value, out: !!p.out,
       band: p.q10 != null && p.q90 != null ? [p.q10, p.q90] : undefined,
       q50: p.q50,
     });
   }
-  const lastActual = points.length ? Date.parse(points[points.length - 1].ts) : 0;
+  const lastActual = points.length ? parseTs(points[points.length - 1].ts) : 0;
   for (const f of forecast) {
-    const t = Date.parse(f.ts);
+    const t = parseTs(f.ts);
     if (t <= lastActual) continue;
     m.set(t, { ...(m.get(t) ?? { t }), band: [f.q10, f.q90], q50: f.q50 });
   }
@@ -53,7 +55,7 @@ export function MainChart({ points, forecast, metric, height }: { points: Series
 }
 
 export function MiniForecast({ forecast }: { forecast: { metric: Metric; points: ForecastPoint[]; model: string } }) {
-  const rows = forecast.points.map((p) => ({ t: Date.parse(p.ts), band: [p.q10, p.q90], q50: p.q50 }));
+  const rows = forecast.points.map((p) => ({ t: parseTs(p.ts), band: [p.q10, p.q90], q50: p.q50 }));
   return (
     <ResponsiveContainer width="100%" height={150}>
       <ComposedChart data={rows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>

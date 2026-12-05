@@ -166,8 +166,9 @@ class Engine:
 
     async def _refresh_forecast(self) -> None:
         s = self.settings
+        base = self.sim_cur or (self.sim_start - STEP)
         res = await self.db(self.deps.refresh_forecasts, self.store, self.forecaster,
-                            self.sim_cur or self.sim_start, s.forecast_horizon_steps)
+                            base, s.forecast_horizon_steps)
         if not res:
             return
         series = [{"service": r.service, "metric": r.metric,
@@ -211,6 +212,9 @@ class Engine:
             await self._new_incident(inc)
 
     async def _new_incident(self, inc: Incident) -> None:
+        if self._inv_task and not self._inv_task.done():
+            log.info("investigation already running, deferring incident %s (%s)", inc.incident_id, inc.service)
+            return
         self.active_incidents[inc.service] = inc.incident_id
         try:
             await self.db(self.store.insert, "anomalies", [{
@@ -220,9 +224,6 @@ class Engine:
         except Exception:
             log.warning("could not store anomaly", exc_info=True)
         self.publish("incident", inc.model_dump(mode="json"))
-        if self._inv_task and not self._inv_task.done():
-            log.info("investigation already running, ignoring incident %s", inc.incident_id)
-            return
         self._inv_task = asyncio.create_task(self._investigate(inc))
 
     # ---- investigations ----
@@ -305,10 +306,18 @@ class Engine:
         if answer == "no":
             inv.status = "rejected"
             inv.finished_at = _now()
+            for p in inv.plan:
+                if p.step == 8:
+                    p.status = "done"
+            self.publish("plan_step", {"investigation_id": investigation_id, "step": 8, "status": "done"})
             self.publish("approved", {"investigation_id": investigation_id, "answer": "no"})
             await self._mark_approved(investigation_id, 0)
             return "rejected"
         inv.status = "approved"
+        for p in inv.plan:
+            if p.step == 8:
+                p.status = "done"
+        self.publish("plan_step", {"investigation_id": investigation_id, "step": 8, "status": "done"})
         self.publish("approved", {"investigation_id": investigation_id, "answer": "yes"})
         await self._mark_approved(investigation_id, 1)
         dec = inv.decision
