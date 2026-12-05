@@ -17,9 +17,12 @@ scored AS (
     INNER JOIN bands AS b ON b.service = m.service AND b.metric = m.metric AND b.ts = m.ts
     WHERE m.ts >= {from:DateTime} AND m.ts <= {to:DateTime}
 )
-SELECT service, metric, ts, value, q10, q50, q90,
-    greatest(raw, 0) AS score,
-    raw > 0 AND any(raw > 0.5) OVER (PARTITION BY service, metric ORDER BY ts ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING) AND raw > 0.5 AS incident
-FROM scored
+SELECT service, metric, ts, value, q10, q50, q90, score, incident FROM (
+    SELECT service, metric, ts, value, q10, q50, q90, raw,
+        greatest(raw, 0) AS score,
+        -- 2 points de 5 min CONSÉCUTIFS : la fenêtre porte sur tous les points, le filtre vient après
+        raw > 0.5 AND any(raw) OVER (PARTITION BY service, metric ORDER BY ts ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING) > 0.5 AS incident
+    FROM scored
+)
 WHERE raw > 0
 ORDER BY ts, score DESC;
