@@ -10,12 +10,12 @@ import { ACTION_LABEL } from "@/lib/types";
 
 interface Num { key: string; label: string; value: string; detail: string }
 
-// Repli quand le back ne répond pas : les chiffres de docs/RESULTATS.md (branche worktree-natalia-sql),
+// Repli quand le back ne répond pas : les chiffres de docs/RESULTATS.md et docs/resultats_eval.json,
 // mesurés sur la vraie panne de la track 2.
 const FALLBACK: Num[] = [
   { key: "lead", label: "Avance sur la panne, contre un seuil fixe", value: "0 min", detail: "Timestral et le seuil fixe alertent tous deux 5 min après le début." },
-  { key: "cause", label: "Cause trouvée (score « cause juste »)", value: "—", detail: "Calculé par evaluate.py sur le jeu d'incidents, dans le back." },
-  { key: "cost", label: "Coût d'une enquête", value: "1,5 ct", detail: "Run de test Mistral Large 4 et Small, tracé dans Langfuse." },
+  { key: "cause", label: "Cause trouvée (score « cause juste »)", value: "2 / 3", detail: "evaluate.py en mode réel, un run par panne. Bon service et bonne action 3 fois sur 3 ; le raté de payment omet la version v2.3." },
+  { key: "cost", label: "Coût et durée d'une enquête", value: "4 ct · 47 s", detail: "Moyenne mesurée (0,040 $, 46,7 s) avec Mistral Large 4, Small et Timestral-209M, tracée dans Langfuse." },
   { key: "saved", label: "Paiements sauvés (réel)", value: "≈ 47 800", detail: "Échecs évités si retour arrière dès l'alerte. Le réel dépasse q90 : Timestral sous-estime la durée." },
 ];
 

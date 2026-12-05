@@ -231,14 +231,15 @@ export function Proof() {
         <Reveal>
           <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-accent">Les preuves</p>
           <h2 className="mt-3 max-w-[820px] font-serif text-[44px] leading-[1.02] tracking-tight sm:text-[60px]">
-            Mesuré sur la vraie panne de la track 2, pas sur une maquette.
+            Mesuré sur la vraie panne de la track 2 et sur nos pannes de démo, pas sur une maquette.
           </h2>
         </Reveal>
-        <div className="mt-14 grid gap-px overflow-hidden rounded-[22px] border border-line bg-line md:grid-cols-3">
+        <div className="mt-14 grid gap-px overflow-hidden rounded-[22px] border border-line bg-line md:grid-cols-2 lg:grid-cols-4">
           {[
             { big: <><CountUp to={4} /> <span className="text-muted">contre</span> <CountUp to={11} /></>, label: "fausses alertes avant la panne", note: "Timestral contre un seuil fixe, sur 48 séries de la boutique de démo." },
             { big: <>≈ <CountUp to={47800} /></>, label: "échecs de paiement évitables", note: "Si le retour arrière part dès l'alerte, sans délai humain. Chiffre réel, pas une prévision." },
-            { big: <><CountUp to={1.5} decimals={1} /> ct</>, label: "le coût d'une enquête", note: "Mistral Large 4 et Small, mesuré sur un run de test. Chaque appel est tracé dans Langfuse." },
+            { big: <><CountUp to={2} /> <span className="text-muted">sur</span> <CountUp to={3} /></>, label: "causes exactes trouvées", note: "Évaluation réelle, un run par panne de démo. Le bon service et la bonne action 3 fois sur 3 ; le raté manque le numéro de version." },
+            { big: <><CountUp to={4} /> ct</>, label: "le coût d'une enquête", note: "Mistral Large 4 et Small avec Timestral-209M : 0,040 $ et 47 s en moyenne, chaque appel tracé dans Langfuse." },
           ].map((x, i) => (
             <Reveal key={i} delay={i * 0.1} className="h-full">
               <div className="flex h-full flex-col gap-3 bg-panel p-8">
@@ -252,7 +253,7 @@ export function Proof() {
         <Reveal delay={0.2}>
           <p className="mt-6 max-w-[820px] text-[14px] leading-relaxed text-muted">
             Ce qu'on ne cache pas : sur cette panne, Timestral alerte en même temps que le seuil fixe. Il gagne en fausses alertes,
-            pas en vitesse. Les ratés sont expliqués dans le tableau de bord.
+            pas en vitesse. L'évaluation des agents tient sur 3 runs seulement. Les ratés sont expliqués dans le tableau de bord.
           </p>
         </Reveal>
       </div>
