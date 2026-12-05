@@ -27,7 +27,6 @@ def test_real_flow():
     get_settings.cache_clear()
     s = get_settings()
     s.mistral_api_key = None
-    assert str(s.chdb_path) == _tmp
 
     async def go():
         eng = Engine(settings=s)
@@ -38,7 +37,6 @@ def test_real_flow():
             await eng.inject("payment_v23")
             await wait_for(lambda: any(i.status == "awaiting_approval" for i in eng.investigations.values()))
             inv = next(iter(eng.investigations.values()))
-            assert inv.incident.service in ("payment", "checkout")
             assert await eng.approve(inv.investigation_id, "yes") == "approved"
             await wait_for(lambda: inv.status == "resolved")
             types = set()

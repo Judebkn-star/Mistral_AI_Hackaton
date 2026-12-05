@@ -95,9 +95,7 @@ def _transform(inj: dict, b: datetime, e: dict) -> None:
 
 def tick_statements(bucket_ts: datetime, active: list[dict]) -> list[str]:
     e = dict(req="requests", err="errors", p95="p95_ms", ver="version")
-    for inj in active:
-        # apply the traffic multiplier first so errors derived from requests see the new volume
-        pass
+    # spike first so that errors derived from requests see the new volume
     for inj in sorted(active, key=lambda i: i["scenario"] != "spike_after_deploy"):
         _transform(inj, bucket_ts, e)
     b = lit(bucket_ts)
