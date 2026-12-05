@@ -3,6 +3,7 @@ import ControlRoom from "./ControlRoom.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Mobile from "./Mobile.jsx";
 import { useRun } from "./useRun.js";
+import { ThemeToggle } from "./theme.jsx";
 
 const route = () => (location.hash.replace(/^#\/?/, "").split("?")[0] || "room");
 
@@ -20,12 +21,16 @@ export default function App() {
   return (
     <>
       <header className="top">
-        <h1>Sentinelle</h1>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">S</span>
+          <h1 className="serif">Sentinelle</h1>
+        </div>
         <nav>
           <a href="#/" className={page === "room" ? "on" : ""}>Salle de contrôle</a>
           <a href="#/dashboard" className={page === "dashboard" ? "on" : ""}>Tableau de bord</a>
         </nav>
         <span className="tagline">Timestral voit venir. Les agents débattent. L'humain décide.</span>
+        <ThemeToggle />
       </header>
       <main>{page === "dashboard" ? <Dashboard run={run} /> : <ControlRoom run={run} />}</main>
     </>

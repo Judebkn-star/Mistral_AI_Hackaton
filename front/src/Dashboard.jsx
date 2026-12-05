@@ -25,17 +25,21 @@ export default function Dashboard({ run }) {
 
   return (
     <div className="dash">
+      <h1 className="dash-title serif">Ce que Sentinelle prouve</h1>
+      <p className="muted">Mesuré sur une fenêtre jamais vue, contre deux baselines.</p>
       <h2>Les 4 chiffres</h2>
       <div className="figures">
         {figures.map((f) => (
           <div key={f.n} className="figure">
-            <span className="big">{f.value ?? "—"}</span>
+            <span className="num">CHIFFRE {f.n}</span>
+            <span className="big serif">{f.value ?? "—"}</span>
             <span>{f.label}</span>
           </div>
         ))}
       </div>
 
       <h2>Backtest sur une fenêtre jamais vue</h2>
+      <div className="table-wrap">
       <table>
         <thead>
           <tr><th>Modèle</th><th>Avance sur la panne</th><th>Pannes ratées</th><th>Fausses alertes</th></tr>
@@ -48,6 +52,7 @@ export default function Dashboard({ run }) {
           ))}
         </tbody>
       </table>
+      </div>
       <p className="muted small">Les résultats arrivent de Natalia (docs/RESULTATS.md). Les ratés sont expliqués à côté.</p>
 
       <h2>Trace du dernier run</h2>

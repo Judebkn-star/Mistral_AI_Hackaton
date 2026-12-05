@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { approve as approveApi } from "./source.js";
 import { lastRun } from "./useRun.js";
+import { ThemeToggle } from "./theme.jsx";
 
 const ACTION = { rollback: "Retour arrière", add_capacity: "Ajouter de la capacité", do_nothing: "Ne rien faire" };
 
@@ -13,7 +14,12 @@ export default function Mobile() {
   const [done, setDone] = useState(false);
 
   if (!decision) {
-    return <div className="mobile"><p className="muted">Aucune décision à valider.</p></div>;
+    return (
+      <div className="mobile">
+        <ThemeToggle />
+        <div className="mobile-card"><p className="muted">Aucune décision à valider.</p></div>
+      </div>
+    );
   }
   const line =
     `${ACTION[decision.action]} ${decision.action_target}`.trim() +
@@ -21,15 +27,19 @@ export default function Mobile() {
 
   return (
     <div className="mobile">
-      <p className="mobile-line">{line}</p>
-      {decision.condition && <p className="cond">Sous condition : {decision.condition}</p>}
-      {done ? (
-        <p className="ok">Validé. Merci.</p>
-      ) : (
-        <button className="btn-gold big-btn" onClick={async () => { await approveApi(runId); setDone(true); }}>
-          Oui
-        </button>
-      )}
+      <ThemeToggle />
+      <div className="mobile-card">
+        <span className="kicker">Sentinelle · décision à valider</span>
+        <p className="mobile-line serif">{line}</p>
+        {decision.condition && <p className="cond">Sous condition : {decision.condition}</p>}
+        {done ? (
+          <p className="ok">Validé. L'action part dans le bac à sable.</p>
+        ) : (
+          <button className="btn-accent big-btn" onClick={async () => { await approveApi(runId); setDone(true); }}>
+            Oui, je valide
+          </button>
+        )}
+      </div>
     </div>
   );
 }
