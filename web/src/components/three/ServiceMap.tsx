@@ -1,6 +1,6 @@
 "use client";
 
-// Carte 3D des services : sphères reliées par des flux. Une panne rougit le service et accélère les flux qui en partent.
+// Carte 3D des services, style pixel Mistral : cubes orange reliés par des flux de pixels. Une panne rougit le service et accélère les flux qui en partent.
 // Les libellés sont des boutons HTML recalés à chaque image sur la projection 3D (accessibles au clavier).
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -18,8 +18,10 @@ const EDGES: [string, string][] = [
   ["cart", "checkout"],
   ["checkout", "payment"],
 ];
-const OK = new THREE.Color("#3ccf7e");
-const BAD = new THREE.Color("#ff5b4f");
+const OK = new THREE.Color("#ffa200");
+const BAD = new THREE.Color("#ff3326");
+// Pixel feel: motion advances in steps rather than smoothly.
+const step = (x: number, n = 8) => Math.floor(x * n) / n;
 
 type Status = Record<string, boolean>;
 
@@ -32,23 +34,24 @@ function Node({ id, bad, selected }: { id: string; bad: boolean; selected: boole
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
     color.current.lerp(bad ? BAD : OK, 1 - Math.exp(-dt * 6));
-    const pulse = bad ? 1 + Math.sin(t * 6) * 0.12 : 1 + Math.sin(t * 1.6 + p[0]) * 0.03;
+    const pulse = bad ? 1 + step(Math.sin(t * 6), 2) * 0.12 : 1;
     if (core.current) {
-      core.current.position.y = p[1] + Math.sin(t * 0.9 + p[0]) * 0.08;
+      core.current.position.y = p[1] + step(Math.sin(t * 0.9 + p[0]), 2) * 0.08;
+      core.current.rotation.y = step(t * (bad ? 0.8 : 0.25), 4) * (Math.PI / 2);
+      core.current.rotation.x = 0.5;
       core.current.scale.setScalar(pulse);
       (core.current.material as THREE.MeshStandardMaterial).color.copy(color.current);
-      (core.current.material as THREE.MeshStandardMaterial).emissive.copy(color.current);
+      (core.current.material as THREE.MeshStandardMaterial).emissive.copy(color.current).multiplyScalar(0.35);
     }
     if (halo.current) {
       halo.current.position.y = core.current!.position.y;
       halo.current.scale.setScalar(pulse * (bad ? 1.25 : 1));
       (halo.current.material as THREE.MeshBasicMaterial).color.copy(color.current);
-      (halo.current.material as THREE.MeshBasicMaterial).opacity = bad ? 0.22 + Math.sin(t * 6) * 0.08 : 0.1;
+      halo.current.visible = bad;
     }
     if (ring.current) {
       ring.current.position.y = core.current!.position.y;
-      ring.current.rotation.x = Math.PI / 2.4;
-      ring.current.rotation.z = t * (bad ? 1.6 : 0.5);
+      ring.current.rotation.z = Math.PI / 4 + step(t * (bad ? 1 : 0.2), 4) * (Math.PI / 2);
       ring.current.visible = selected || bad;
       (ring.current.material as THREE.MeshBasicMaterial).color.copy(color.current);
     }
@@ -56,15 +59,15 @@ function Node({ id, bad, selected }: { id: string; bad: boolean; selected: boole
   return (
     <group position={[p[0], 0, p[2]]}>
       <mesh ref={core}>
-        <sphereGeometry args={[0.42, 48, 48]} />
-        <meshStandardMaterial roughness={0.28} metalness={0.15} emissiveIntensity={0.55} />
+        <boxGeometry args={[0.62, 0.62, 0.62]} />
+        <meshStandardMaterial flatShading roughness={0.9} metalness={0} />
       </mesh>
       <mesh ref={halo}>
-        <sphereGeometry args={[0.78, 32, 32]} />
-        <meshBasicMaterial transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+        <boxGeometry args={[0.9, 0.9, 0.9]} />
+        <meshBasicMaterial wireframe transparent opacity={0.6} />
       </mesh>
       <mesh ref={ring}>
-        <torusGeometry args={[0.72, 0.012, 8, 96]} />
+        <torusGeometry args={[0.85, 0.03, 4, 4]} />
         <meshBasicMaterial transparent opacity={0.8} />
       </mesh>
     </group>
@@ -85,20 +88,19 @@ function Edge({ a, b, status }: { a: string; b: string; status: Status }) {
     const speed = hot ? 0.45 : 0.14;
     dots.current.forEach((m, i) => {
       if (!m) return;
-      const t = (clock.elapsedTime * speed + i / 5) % 1;
+      const t = step((clock.elapsedTime * speed + i / 5) % 1, 16);
       m.position.copy(curve.getPoint(t));
-      m.scale.setScalar(0.6 + Math.sin(t * Math.PI) * 0.8);
     });
   });
   return (
     <group>
       <mesh geometry={geo}>
-        <meshBasicMaterial color={hot ? "#ff5b4f" : "#8d8a85"} transparent opacity={hot ? 0.55 : 0.28} />
+        <meshBasicMaterial color={hot ? "#ff3326" : "#8d8a85"} transparent opacity={hot ? 0.7 : 0.45} />
       </mesh>
       {[0, 1, 2, 3, 4].map((i) => (
         <mesh key={i} ref={(m) => { if (m) dots.current[i] = m; }}>
-          <sphereGeometry args={[0.05, 12, 12]} />
-          <meshBasicMaterial color={hot ? "#ff8a7f" : "#f3eee8"} />
+          <boxGeometry args={[0.11, 0.11, 0.11]} />
+          <meshBasicMaterial color={hot ? "#ff3326" : "#ff8205"} />
         </mesh>
       ))}
     </group>
@@ -138,8 +140,8 @@ export default function ServiceMap({ status, selected, onSelect }: { status: Sta
   const labels = useRef<Record<string, HTMLElement | null>>({});
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (
-    <div className="relative h-[250px] overflow-hidden rounded-[20px] border border-line bg-[radial-gradient(ellipse_at_50%_120%,#2b2723,#14120f_70%)] sm:h-[290px]">
-      <Canvas dpr={[1, 2]} camera={{ position: [0, 0.2, 6.4], fov: 40 }} frameloop={reduced ? "demand" : "always"} gl={{ antialias: true, alpha: true }}>
+    <div className="relative h-[250px] overflow-hidden px-grid rounded-[8px] border border-line bg-panel sm:h-[290px]">
+      <Canvas dpr={[1, 2]} camera={{ position: [0, 0.2, 6.4], fov: 40 }} frameloop={reduced ? "demand" : "always"} gl={{ antialias: false, alpha: true }}>
         <ambientLight intensity={0.7} />
         <pointLight position={[3, 4, 5]} intensity={40} />
         <Scene status={status} labels={labels} />
@@ -150,16 +152,16 @@ export default function ServiceMap({ status, selected, onSelect }: { status: Sta
             key={id}
             ref={(el) => { labels.current[id] = el; }}
             onClick={() => onSelect(id)}
-            className={`pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold backdrop-blur-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
-              selected === id ? "bg-white text-black" : "bg-white/10 text-white/85 hover:bg-white/20"
+            className={`pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-[4px] px-2 py-1 font-mono text-[11px] uppercase transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+              selected === id ? "bg-accent text-accent-ink" : "border border-line bg-bg text-ink hover:border-ink"
             }`}
           >
             {id}
-            {status[id] && <span className="ml-1.5 text-[#ff8a7f]">incident</span>}
+            {status[id] && <span className="ml-1.5 text-red">incident</span>}
           </button>
         ))}
       </div>
-      <p className="pointer-events-none absolute left-4 top-3 text-[12px] font-medium text-white/55">Flows between services · click one to open its curve</p>
+      <p className="pointer-events-none absolute left-4 top-3 font-mono text-[11px] uppercase text-muted">Flows between services · click one to open its curve</p>
     </div>
   );
 }
