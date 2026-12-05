@@ -30,22 +30,23 @@ Timestral prévoit chaque service. Quand la réalité sort de la fourchette, des
 
 ## Lancer en local
 
-Agents (Python), sans clés, avec les faux scénarios :
+Back FastAPI (moteur, ClickHouse, Timestral, agents Mistral, flux SSE), Python 3.10 ou plus :
 
 ```bash
-cd agents
-pip install -e ".[dev]"
-python -m sentinelle_agents.cli --stub traffic_spike   # ou payment_v23, cart_slow
-pytest
+make install   # crée .venv et installe backend/requirements.txt
+make test
+cd backend && ../.venv/bin/python -m uvicorn sentinelle.api.main:app --port 8000
 ```
 
-Front (React), en maquette :
+Sans clé, le back tourne en mode secours : chDB embarqué, agents à règles, prévision saisonnière. L'interface affiche le mode actif.
+
+Front web (Next.js), dans un second terminal :
 
 ```bash
-cd front
-npm install
-npm run dev            # http://localhost:5173
-VITE_API=1 npm run dev # contre le back FastAPI sur le port 8000
+npm --prefix web install
+npm --prefix web run dev   # http://localhost:3000
 ```
 
-Le format des échanges est dans [docs/CONTRAT.md](docs/CONTRAT.md).
+Le front lit le back sur `SENTINELLE_API` (par défaut `http://localhost:8000`). Sans back, il bascule en démo hors ligne. Détails dans [web/README.md](web/README.md).
+
+Le format des échanges est dans [docs/CONTRATS.md](docs/CONTRATS.md).
