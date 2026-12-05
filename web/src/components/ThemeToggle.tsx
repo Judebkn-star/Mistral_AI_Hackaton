@@ -16,7 +16,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
   return (
     <button
       onClick={toggle}
-      aria-label={next === "dark" ? "Passer en mode sombre" : "Passer en mode clair"}
+      aria-label={next === "dark" ? "Switch to dark mode" : "Switch to light mode"}
       className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-line bg-panel text-ink transition hover:border-muted ${className}`}
     >
       <AnimatePresence mode="wait" initial={false}>

@@ -156,7 +156,7 @@ export function SentinelleProvider({ children }: { children: React.ReactNode }) 
       dispatch({ type: "series", series: engine.history() });
       unsub = engine.subscribe((ev) => dispatch({ type: "event", ev }));
       engine.start();
-      dispatch({ type: "mode", mode: "demo", health: { db: "démo", llm: "règles (démo)", forecaster: "démo saisonnière", tracing: "off" } });
+      dispatch({ type: "mode", mode: "demo", health: { db: "demo", llm: "rules (demo)", forecaster: "seasonal demo", tracing: "off" } });
     };
 
     (async () => {
@@ -165,7 +165,7 @@ export function SentinelleProvider({ children }: { children: React.ReactNode }) 
         if (cancelled) return;
         // Un autre service peut occuper le port 8000 : on vérifie que la réponse vient bien du back de Sentinelle.
         if (!health || typeof health.llm !== "string" || typeof health.forecaster !== "string" || typeof health.db !== "string") {
-          throw new Error("pas le back de Sentinelle");
+          throw new Error("not the Sentinelle back end");
         }
         dispatch({ type: "mode", mode: "live", health });
         const loads = SERVICES.flatMap((s) =>

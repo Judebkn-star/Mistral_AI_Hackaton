@@ -15,16 +15,16 @@ interface Num { key: string; label: string; value: string; detail: string }
 // Repli quand le back ne répond pas : les chiffres de docs/RESULTATS.md (branche worktree-natalia-sql),
 // mesurés sur la vraie panne de la track 2.
 const FALLBACK: Num[] = [
-  { key: "lead", label: "Avance sur la panne, contre un seuil fixe", value: "0 min", detail: "Timestral et le seuil fixe alertent tous deux 5 min après le début." },
-  { key: "cause", label: "Cause trouvée (score « cause juste »)", value: "—", detail: "Calculé par evaluate.py sur le jeu d'incidents, dans le back." },
-  { key: "cost", label: "Coût d'une enquête", value: "1,5 ct", detail: "Run de test Mistral Large 4 et Small, tracé dans Langfuse." },
-  { key: "saved", label: "Paiements sauvés (réel)", value: "≈ 47 800", detail: "Échecs évités si retour arrière dès l'alerte. Le réel dépasse q90 : Timestral sous-estime la durée." },
+  { key: "lead", label: "Lead over the outage, against a fixed threshold", value: "0 min", detail: "Timestral and the fixed threshold both alert 5 min after the start." },
+  { key: "cause", label: "Cause found (\"right cause\" score)", value: "—", detail: "Computed by evaluate.py on the incident set, in the back end." },
+  { key: "cost", label: "Cost of one investigation", value: "1.5 ¢", detail: "Mistral Large 4 and Small test run, traced in Langfuse." },
+  { key: "saved", label: "Payments saved (real)", value: "≈ 47,800", detail: "Failures avoided if the rollback ran at the alert. The real figure exceeds q90: Timestral underestimates the duration." },
 ];
 
 const BACKTEST = [
   { model: "Timestral-209M", lead: "0 min", fa: 4, hl: true },
-  { model: "Seuil fixe", lead: "0 min", fa: 11, hl: false },
-  { model: "Même heure la veille", lead: "non évaluable", fa: null, hl: false },
+  { model: "Fixed threshold", lead: "0 min", fa: 11, hl: false },
+  { model: "Same hour yesterday", lead: "not evaluable", fa: null, hl: false },
 ];
 
 export default function TableauPage() {
@@ -53,16 +53,16 @@ export default function TableauPage() {
       <AppBar />
       <main className="mx-auto max-w-[1200px] px-5 py-10">
         <Reveal>
-          <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-accent">Tableau de bord</p>
-          <h1 className="mt-2 font-serif text-[52px] leading-none tracking-tight sm:text-[68px]">Ce que Sentinelle prouve</h1>
-          <p className="mt-3 text-[17px] text-muted">Mesuré sur une fenêtre jamais vue, contre deux baselines. Source : {source}.</p>
+          <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-accent">Dashboard</p>
+          <h1 className="mt-2 font-serif text-[52px] leading-none tracking-tight sm:text-[68px]">What Sentinelle proves</h1>
+          <p className="mt-3 text-[17px] text-muted">Measured on a window it had never seen, against two baselines. Source: {source}.</p>
         </Reveal>
 
         <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {nums.map((n, i) => (
             <Reveal key={n.key} delay={i * 0.08}>
               <Tilt className="card flex flex-col gap-2 p-5">
-                <span className="font-mono text-[11px] font-bold text-accent">CHIFFRE {i + 1}</span>
+                <span className="font-mono text-[11px] font-bold text-accent">FIGURE {i + 1}</span>
                 <span className="font-serif text-[44px] leading-none tracking-tight">{n.value}</span>
                 <span className="text-[14px] font-semibold">{n.label}</span>
                 <span className="text-[13px] leading-relaxed text-muted">{n.detail}</span>
@@ -80,15 +80,15 @@ export default function TableauPage() {
         <Reveal delay={0.1}>
           <section className="card mt-8 overflow-hidden">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-6 py-4">
-              <h2 className="text-[18px] font-semibold">Backtest sur la vraie panne</h2>
-              <span className="text-[13px] text-muted">48 séries, boutique de démo OpenTelemetry, pas de 5 min</span>
+              <h2 className="text-[18px] font-semibold">Backtest on the real outage</h2>
+              <span className="text-[13px] text-muted">48 series, OpenTelemetry demo shop, 5 min step</span>
             </div>
             <table className="w-full text-left">
               <thead className="bg-panel-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
                 <tr>
-                  <th className="px-6 py-3">Méthode</th>
-                  <th className="px-6 py-3">Avance sur la panne</th>
-                  <th className="px-6 py-3">Fausses alertes avant la panne</th>
+                  <th className="px-6 py-3">Method</th>
+                  <th className="px-6 py-3">Lead over the outage</th>
+                  <th className="px-6 py-3">False alerts before the outage</th>
                 </tr>
               </thead>
               <tbody>
@@ -98,7 +98,7 @@ export default function TableauPage() {
                     <td className="px-6 py-4 text-[15px] tabular-nums">{r.lead}</td>
                     <td className="px-6 py-4">
                       {r.fa == null ? (
-                        <span className="text-[14px] text-muted">moins de 24 h de contexte</span>
+                        <span className="text-[14px] text-muted">less than 24 h of context</span>
                       ) : (
                         <div className="flex items-center gap-3">
                           <span className="w-6 text-[15px] font-semibold tabular-nums">
@@ -121,8 +121,8 @@ export default function TableauPage() {
               </tbody>
             </table>
             <p className="border-t border-line px-6 py-4 text-[13px] leading-relaxed text-muted">
-              Les ratés, expliqués : la panne démarre d'un coup (0 % puis environ 40 % d'erreurs en quelques minutes). Timestral gagne en
-              fausses alertes, pas en vitesse.
+              Where it falls short: the outage starts all at once (0% then about 40% errors in a few minutes). Timestral wins on
+              false alerts, not on speed.
             </p>
           </section>
         </Reveal>
@@ -130,10 +130,10 @@ export default function TableauPage() {
         <Reveal delay={0.1}>
           <section className="card mt-8 overflow-hidden">
             <div className="border-b border-line px-6 py-4">
-              <h2 className="text-[18px] font-semibold">Enquêtes de cette session</h2>
+              <h2 className="text-[18px] font-semibold">Investigations this session</h2>
             </div>
             {runs.length === 0 ? (
-              <p className="px-6 py-8 text-[15px] text-muted">Aucune enquête pour l'instant. Lancez une panne dans la salle de contrôle.</p>
+              <p className="px-6 py-8 text-[15px] text-muted">No investigation yet. Start an outage in the control room.</p>
             ) : (
               <ul>
                 {runs.map((r) => (
@@ -143,7 +143,7 @@ export default function TableauPage() {
                     <span className="text-[14px] text-muted">{r.decision?.headline}</span>
                     <span className="ml-auto text-[13px] tabular-nums text-muted">
                       {r.finishedAt ? `${((r.finishedAt - r.startedAt) / 1000).toFixed(1)} s · ` : ""}
-                      {r.costUsd.toFixed(4)} $ · {r.status}
+                      ${r.costUsd.toFixed(4)} · {r.status}
                     </span>
                   </li>
                 ))}

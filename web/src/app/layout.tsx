@@ -6,17 +6,17 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sentinelle · l'agent d'astreinte",
-  description: "Timestral voit venir. Les agents débattent. L'humain décide.",
+  title: "Sentinelle · the on-call agent",
+  description: "Timestral sees it coming. Agents debate. A human decides.",
 };
 
-// Pose le thème avant le premier rendu, pour éviter un éclair de la mauvaise couleur.
+// Sets the theme before first paint, to avoid a flash of the wrong colour.
 const themeScript = `(function(){try{var t=localStorage.getItem("sentinelle-theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="fr"
+      lang="en"
       suppressHydrationWarning
       className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >

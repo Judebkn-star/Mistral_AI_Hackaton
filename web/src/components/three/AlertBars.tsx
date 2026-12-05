@@ -7,7 +7,7 @@ import * as THREE from "three";
 
 const BARS = [
   { name: "Timestral-209M", value: 4, color: "#f25533", x: -1.3 },
-  { name: "Seuil fixe", value: 11, color: "#9a948b", x: 1.3 },
+  { name: "Fixed threshold", value: 11, color: "#9a948b", x: 1.3 },
 ];
 const UNIT = 0.27;
 
@@ -81,9 +81,9 @@ export default function AlertBars() {
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center gap-10 text-[13px] font-medium text-white/70">
         <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm bg-[#f25533]" />Timestral-209M</span>
-        <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm bg-[#9a948b]" />Seuil fixe</span>
+        <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm bg-[#9a948b]" />Fixed threshold</span>
       </div>
-      <p className="pointer-events-none absolute left-4 top-3 text-[12px] font-medium text-white/55">Fausses alertes avant la panne · 48 séries</p>
+      <p className="pointer-events-none absolute left-4 top-3 text-[12px] font-medium text-white/55">False alerts before the outage · 48 series</p>
     </div>
   );
 }
