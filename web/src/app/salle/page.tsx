@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import AppBar from "@/components/app/AppBar";
 import LiveChart from "@/components/app/LiveChart";
+import ServiceMap from "@/components/three/ServiceMapLazy";
 import { DecisionCard, Feed, PlanStepper } from "@/components/app/Investigation";
 import { useSentinelle } from "@/lib/store";
 import { METRIC_LABEL, SCENARIOS, fmtValue, type Metric } from "@/lib/types";
@@ -38,6 +39,7 @@ export default function SallePage() {
       <AppBar />
       <main className="mx-auto grid max-w-[1500px] gap-5 px-5 py-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
+          <ServiceMap status={status} selected={service} onSelect={setService} />
           {/* Services */}
           <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {SERVICES.map((sv) => {
@@ -59,7 +61,7 @@ export default function SallePage() {
                       {status[sv] ? "incident" : "ok"}
                     </span>
                   </div>
-                  <p className="mt-1 text-[12px] text-muted tabular-nums">erreurs {cur ? fmtValue("error_rate", cur.value) : "—"}</p>
+                  <p className="mt-1 text-[12px] text-muted tabular-nums">errors {cur ? fmtValue("error_rate", cur.value) : "—"}</p>
                   <Spark values={(s.series[`${sv}:${metric}`] ?? []).slice(-24).map((p) => p.value)} alert={status[sv]} />
                 </motion.button>
               );
@@ -82,7 +84,7 @@ export default function SallePage() {
                   </button>
                 ))}
               </div>
-              <span className="ml-auto text-[12px] text-muted">6 dernières heures · 1 point = 5 min</span>
+              <span className="ml-auto text-[12px] text-muted">Last 6 hours · 1 point = 5 min</span>
             </div>
             <AnimatePresence>
               {inv && inv.incident.service === service && inv.incident.metric === metric && inv.status !== "resolved" && (
@@ -92,12 +94,12 @@ export default function SallePage() {
                   exit={{ opacity: 0, height: 0, marginTop: 0 }}
                   className="flex flex-wrap items-baseline gap-x-4 gap-y-1 overflow-hidden rounded-xl border border-red/25 bg-red-soft px-4 py-3"
                 >
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-red">Hors fourchette</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-red">Outside the band</span>
                   <span className="text-[28px] font-semibold leading-none text-red tabular-nums">{fmtValue(metric, inv.incident.value)}</span>
                   <span className="text-[14px]">
-                    prévu entre {fmtValue(metric, inv.incident.band.q10)} et {fmtValue(metric, inv.incident.band.q90)}
+                    forecast between {fmtValue(metric, inv.incident.band.q10)} and {fmtValue(metric, inv.incident.band.q90)}
                   </span>
-                  <span className="text-[12px] text-muted">score d'anomalie {inv.incident.score.toFixed(2)}</span>
+                  <span className="text-[12px] text-muted">anomaly score {inv.incident.score.toFixed(2)}</span>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -109,7 +111,7 @@ export default function SallePage() {
           {/* Pannes de démo et plan */}
           <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
             <section className="card p-5">
-              <h2 className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Pannes de démo</h2>
+              <h2 className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Demo outages</h2>
               <div className="mt-3 flex flex-col gap-2">
                 {SCENARIOS.map((sc) => (
                   <motion.button
@@ -121,21 +123,21 @@ export default function SallePage() {
                   >
                     <span className="h-2.5 w-2.5 flex-none rounded-full bg-red" />
                     {sc.label}
-                    {s.injecting === sc.id && <span className="ml-auto text-[12px] text-muted">injectée…</span>}
+                    {s.injecting === sc.id && <span className="ml-auto text-[12px] text-muted">injecting…</span>}
                   </motion.button>
                 ))}
               </div>
               <button onClick={() => s.reset()} className="mt-3 text-[13px] font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
-                Remettre à zéro
+                Reset
               </button>
               {s.injecting && (
-                <p className="mt-3 text-[13px] text-muted">La panne commence. Sentinelle attend 2 points hors fourchette avant d'ouvrir l'incident.</p>
+                <p className="mt-3 text-[13px] text-muted">The outage is starting. Sentinelle waits for 2 readings outside the band before opening the incident.</p>
               )}
             </section>
             <section className="card p-5">
-              <h2 className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Plan de l'Orchestrateur</h2>
+              <h2 className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Orchestrator plan</h2>
               <div className="mt-3">
-                {inv ? <PlanStepper plan={inv.plan} /> : <p className="text-[14px] text-muted">Le plan apparaît à l'ouverture d'une enquête.</p>}
+                {inv ? <PlanStepper plan={inv.plan} /> : <p className="text-[14px] text-muted">The plan appears when an investigation opens.</p>}
               </div>
             </section>
           </div>
@@ -146,13 +148,13 @@ export default function SallePage() {
           <section className="card flex max-h-[calc(100vh-120px)] min-h-[420px] flex-col p-5 xl:sticky xl:top-[84px]">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Les agents au travail</h2>
-                <p className="mt-1 text-[16px] font-semibold">#{inv ? inv.incident.incident_id : "astreinte"}</p>
+                <h2 className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Agents at work</h2>
+                <p className="mt-1 text-[16px] font-semibold">#{inv ? inv.incident.incident_id : "on-call"}</p>
               </div>
               {inv?.status === "running" && (
                 <span className="flex items-center gap-1.5 rounded-full bg-panel-2 px-2.5 py-1 text-[12px] font-medium text-muted">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-green" />
-                  En direct
+                  Live
                 </span>
               )}
             </div>

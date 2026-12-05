@@ -27,11 +27,11 @@ export default function QrApprove({ path }: { path: string }) {
   const local = /\/\/(localhost|127\.0\.0\.1|\[::1\])/.test(url);
   return (
     <div className="mt-4 flex items-center gap-4 rounded-xl border border-line bg-panel-2 p-3">
-      <div className="h-[104px] w-[104px] flex-none overflow-hidden rounded-lg bg-white p-1" dangerouslySetInnerHTML={{ __html: svg }} aria-label="QR code de la page mobile" role="img" />
+      <div className="h-[104px] w-[104px] flex-none overflow-hidden rounded-lg bg-white p-1" dangerouslySetInnerHTML={{ __html: svg }} aria-label="QR code for the phone page" role="img" />
       <div className="min-w-0 text-[13px]">
-        <p className="font-semibold">Validez depuis votre téléphone</p>
+        <p className="font-semibold">Approve from your phone</p>
         <p className="mt-0.5 break-all font-mono text-[11.5px] text-muted">{url}</p>
-        {local && <p className="mt-1 text-[12px] text-amber">Adresse locale : lancez le tunnel (scripts/tunnel.sh) et renseignez PUBLIC_URL.</p>}
+        {local && <p className="mt-1 text-[12px] text-amber">Local address: start the tunnel (scripts/tunnel.sh) and set PUBLIC_URL.</p>}
       </div>
     </div>
   );

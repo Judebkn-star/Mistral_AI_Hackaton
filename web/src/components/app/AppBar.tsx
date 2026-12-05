@@ -9,15 +9,15 @@ import { useSentinelle } from "@/lib/store";
 import { parseTs } from "@/lib/types";
 
 const LINKS = [
-  { href: "/salle", label: "Salle de contrôle", short: "Salle" },
-  { href: "/tableau", label: "Tableau de bord", short: "Tableau" },
+  { href: "/salle", label: "Control room", short: "Room" },
+  { href: "/tableau", label: "Dashboard", short: "Dashboard" },
 ];
 
 // En-tête de l'app. Les badges disent toujours ce qui est réel (docs/CONTRATS.md §1).
 export default function AppBar() {
   const path = usePathname();
-  const { mode, health, simNow } = useSentinelle();
-  const clock = simNow ? parseTs(simNow).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "--:--";
+  const { simNow } = useSentinelle();
+  const clock = simNow ? parseTs(simNow).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "--:--";
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-[color-mix(in_srgb,var(--bg)_85%,transparent)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-3 sm:gap-6 sm:px-5">
@@ -34,26 +34,35 @@ export default function AppBar() {
             );
           })}
         </nav>
-        <div className="ml-auto hidden items-center gap-2 lg:flex">
-          <Badge tone={mode === "live" ? "green" : mode === "demo" ? "amber" : "muted"}>
-            {mode === "live" ? "En direct" : mode === "demo" ? "Démo hors ligne" : "Connexion…"}
-          </Badge>
-          {health && (
-            <>
-              <Badge tone="muted">LLM : {health.llm}</Badge>
-              <Badge tone="muted">Prévision : {health.forecaster}</Badge>
-            </>
-          )}
-        </div>
+        <Badges className="ml-auto hidden lg:flex" />
         <div className="ml-auto flex items-center gap-3 lg:ml-0">
           <div className="text-right leading-none">
-            <span className="hidden text-[10px] font-semibold sm:block uppercase tracking-wider text-muted">Heure simulée</span>
+            <span className="hidden text-[10px] font-semibold sm:block uppercase tracking-wider text-muted">Simulated time</span>
             <span className="font-mono text-[17px] tabular-nums sm:text-[20px]">{clock}</span>
           </div>
           <ThemeToggle />
         </div>
       </div>
+      {/* Sous lg, les badges passent sur une ligne à part : ils doivent toujours dire ce qui est réel. */}
+      <Badges className="flex flex-wrap gap-1.5 px-4 pb-2.5 lg:hidden" />
     </header>
+  );
+}
+
+function Badges({ className }: { className: string }) {
+  const { mode, health } = useSentinelle();
+  return (
+    <div className={`items-center gap-2 ${className}`}>
+      <Badge tone={mode === "live" ? "green" : mode === "demo" ? "amber" : "muted"}>
+        {mode === "live" ? "Live" : mode === "demo" ? "Offline demo" : "Connecting…"}
+      </Badge>
+      {health && (
+        <>
+          <Badge tone="muted">LLM: {health.llm}</Badge>
+          <Badge tone="muted">Forecast: {health.forecaster}</Badge>
+        </>
+      )}
+    </div>
   );
 }
 

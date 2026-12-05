@@ -1,13 +1,13 @@
-// Moteur de démo hors ligne : il émet les mêmes événements que GET /api/stream (docs/CONTRATS.md §7),
-// pour que le front tourne sans le back. L'interface affiche toujours « Démo hors ligne » dans ce mode.
-// Les agents réels n'ont aucune réponse écrite dans le code : ce script ne sert qu'à la maquette.
+// Offline demo engine: it emits the same events as GET /api/stream (docs/CONTRATS.md §7),
+// so the front end runs without the back end. The UI always shows "Offline demo" in this mode.
+// Real agents have no scripted answers in code: this script is only for the mock.
 import type { Band, Decision, Incident, Metric, PlanStep, Scenario, SentinelleEvent, SeriesPoint } from "./types";
 
 type Listener = (ev: SentinelleEvent) => void;
 
 export const SERVICES = ["frontend", "checkout", "payment", "cart"] as const;
 export const METRICS: Metric[] = ["rps", "p95_ms", "error_rate"];
-const TICK_MS = 1200; // 1 tick = 5 minutes simulées
+const TICK_MS = 1200; // 1 tick = 5 simulated minutes
 const STEP_MIN = 5;
 const KEEP = 72; // 6 heures
 
@@ -19,17 +19,17 @@ const BASE: Record<string, Record<Metric, number>> = {
 };
 
 const PLAN: Omit<PlanStep, "status">[] = [
-  { step: 1, title: "Trouver la mesure hors fourchette", actor: "orchestrator" },
-  { step: 2, title: "Trouver le service touché", actor: "orchestrator" },
-  { step: 3, title: "Découper par version, région, endpoint et machine", actor: "orchestrator" },
-  { step: 4, title: "Chercher un changement juste avant", actor: "orchestrator" },
-  { step: 5, title: "Proposer une action du menu, avec la fourchette de Timestral", actor: "orchestrator" },
-  { step: 6, title: "Contre-vérifier avec les chiffres (2 tours au plus)", actor: "critic" },
-  { step: 7, title: "Trancher le désaccord (seulement s'il reste)", actor: "judge" },
-  { step: 8, title: "Valider sur le téléphone", actor: "human" },
+  { step: 1, title: "Find the reading outside its band", actor: "orchestrator" },
+  { step: 2, title: "Find the affected service", actor: "orchestrator" },
+  { step: 3, title: "Slice by version, region, endpoint and host", actor: "orchestrator" },
+  { step: 4, title: "Look for a change just before", actor: "orchestrator" },
+  { step: 5, title: "Propose an action from the menu, with the Timestral range", actor: "orchestrator" },
+  { step: 6, title: "Cross-check against the numbers (2 rounds at most)", actor: "critic" },
+  { step: 7, title: "Settle the disagreement (only if one is left)", actor: "judge" },
+  { step: 8, title: "Approve on the phone", actor: "human" },
 ];
 
-// Bruit pseudo-aléatoire déterministe : même courbe à chaque chargement.
+// Deterministic pseudo-random noise: same curve on every load.
 function noise(seed: number): number {
   const x = Math.sin(seed * 12.9898) * 43758.5453;
   return x - Math.floor(x) - 0.5;
@@ -62,7 +62,7 @@ const EFFECT: Record<Scenario, (s: string, m: Metric, v: number, sinceMin: numbe
     if (d < 5) return v;
     const hit = s === "frontend" || s === "checkout";
     if (!hit) return v;
-    if (m === "rps") return v * 3; // le trafic reste ×3 même après l'ajout de capacité
+    if (m === "rps") return v * 3; // traffic stays ×3 even after capacity is added
     if (fixed) return v;
     if (m === "p95_ms") return s === "frontend" ? v * 2.6 : v * 1.4;
     return v * 2;
@@ -75,7 +75,7 @@ const PRIMARY: Record<Scenario, { service: string; metric: Metric }> = {
   spike_after_deploy: { service: "frontend", metric: "p95_ms" },
 };
 
-const hhmm = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+const hhmm = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
 export class DemoEngine {
   private listeners = new Set<Listener>();
@@ -97,7 +97,7 @@ export class DemoEngine {
     this.listeners.forEach((l) => l(ev));
   }
 
-  /** Les 6 dernières heures de chaque série, pour remplir les courbes au démarrage. */
+  /** The last 6 hours of each series, to fill the curves at start. */
   history(): Record<string, SeriesPoint[]> {
     const out: Record<string, SeriesPoint[]> = {};
     for (const s of SERVICES)
@@ -180,21 +180,21 @@ export class DemoEngine {
       payment_v23: {
         action: "rollback",
         messages: [
-          { to: "équipe paiement", text: "Retour arrière de payment v2.3 vers v2.2 lancé, dans le bac à sable." },
-          { to: "support client", text: "Incident paiement en cours de résolution. Prévenez les clients qui appellent." },
+          { to: "payments team", text: "Rollback of payment v2.3 to v2.2 started, in the sandbox." },
+          { to: "customer support", text: "Payment incident is being resolved. Tell customers who call." },
         ],
       },
       cart_slow: {
         action: "rollback",
         messages: [
-          { to: "équipe panier", text: "Config cart remise à 50 connexions Redis, dans le bac à sable. Vérifiez checkout dans 10 min." },
+          { to: "cart team", text: "Cart config set back to 50 Redis connections, in the sandbox. Check checkout in 10 min." },
         ],
       },
       spike_after_deploy: {
         action: "scale_up",
         messages: [
-          { to: "équipe plateforme", text: "Capacité de frontend et checkout portée à ×3, dans le bac à sable." },
-          { to: "équipe frontend", text: "v5.1 reste en place : la version n'explique pas la latence." },
+          { to: "platform team", text: "Frontend and checkout capacity raised to ×3, in the sandbox." },
+          { to: "frontend team", text: "v5.1 stays in place: the version does not explain the latency." },
         ],
       },
     };
@@ -252,8 +252,8 @@ function script(sc: Scenario, id: string, t0: number, inc: Incident): Step[] {
     type: "agent_message",
     data: { agent, step, kind, text, ts: ts(), ...extra },
   });
-  const large = { model: "mistral-large-4-0 (démo)", latency_ms: 2400, cost_usd: 0.0041 };
-  const small = { model: "mistral-small-latest (démo)", latency_ms: 900, cost_usd: 0.0006 };
+  const large = { model: "mistral-large-4-0 (demo)", latency_ms: 2400, cost_usd: 0.0041 };
+  const small = { model: "mistral-small-latest (demo)", latency_ms: 900, cost_usd: 0.0006 };
   const v = (x: number) => (inc.metric === "error_rate" ? `${(x * 100).toFixed(1)} %` : `${Math.round(x)} ms`);
   const deployAt = hhmm(t0);
 
@@ -261,36 +261,36 @@ function script(sc: Scenario, id: string, t0: number, inc: Incident): Step[] {
     const decision: Decision = {
       action: "rollback",
       target: { service: "payment", to_version: "v2.2" },
-      cause: { service: "payment", dimension: "version", value: "v2.3", change: `Déploiement payment v2.3 à ${deployAt}`, summary: "Les erreurs viennent des hôtes en v2.3, sur /charge." },
+      cause: { service: "payment", dimension: "version", value: "v2.3", change: `Deploy of payment v2.3 at ${deployAt}`, summary: "The errors come from the v2.3 hosts, on /charge." },
       range: { service: "payment", metric: "error_rate", horizon_minutes: 60, if_nothing: { q10: 0.21, q50: 0.235, q90: 0.26 }, unit: "%" },
-      impact: { label: "paiements en échec par heure", if_nothing: { q10: 1900, q50: 2250, q90: 2600 }, saved_if_action: { q10: 1800, q50: 2150, q90: 2500 } },
+      impact: { label: "failed payments per hour", if_nothing: { q10: 1900, q50: 2250, q90: 2600 }, saved_if_action: { q10: 1800, q50: 2150, q90: 2500 } },
       evidence: [
-        { finding: "35 % d'erreurs sur v2.3, contre 0,4 % sur v2.2", sql: "SELECT version, sum(errors)/sum(requests) FROM requests_5m ..." },
-        { finding: `Déploiement de v2.3 à ${deployAt}, 10 minutes avant la panne` },
+        { finding: "35% errors on v2.3, against 0.4% on v2.2", sql: "SELECT version, sum(errors)/sum(requests) FROM requests_5m ..." },
+        { finding: `Deploy of v2.3 at ${deployAt}, 10 minutes before the outage` },
       ],
-      notify: ["équipe paiement", "support client"],
-      headline: "Retour arrière de payment v2.3 vers v2.2",
+      notify: ["payments team", "customer support"],
+      headline: "Roll back payment from v2.3 to v2.2",
       confidence: 0.86,
     };
     return [
       run(1),
-      msg(500, "orchestrator", 1, "thought", `Les erreurs de payment sont à ${v(inc.value)}, la fourchette de Timestral s'arrête à ${v(inc.band.q90)}. Je cherche d'où ça vient.`, large),
+      msg(500, "orchestrator", 1, "thought", `Payment errors are at ${v(inc.value)}; the Timestral range stops at ${v(inc.band.q90)}. Looking for the source.`, large),
       done(1), run(2),
-      msg(700, "orchestrator", 2, "tool_call", "Je compare les services sur la dernière demi-heure.", { sql: "SELECT service, sum(errors)/sum(requests) AS taux\nFROM requests_5m\nWHERE ts >= now() - INTERVAL 30 MINUTE\nGROUP BY service ORDER BY taux DESC" }),
-      msg(600, "orchestrator", 2, "tool_result", "payment 23 %, checkout 19 % (en aval), les autres sous 1 %."),
+      msg(700, "orchestrator", 2, "tool_call", "Comparing services over the last half hour.", { sql: "SELECT service, sum(errors)/sum(requests) AS rate\nFROM requests_5m\nWHERE ts >= now() - INTERVAL 30 MINUTE\nGROUP BY service ORDER BY rate DESC" }),
+      msg(600, "orchestrator", 2, "tool_result", "payment 23%, checkout 19% (downstream), the others under 1%."),
       done(2), run(3),
-      msg(700, "orchestrator", 3, "tool_call", "slice_breakdown(payment, error_rate, version)", { sql: "SELECT version, sum(errors)/sum(requests) AS taux\nFROM requests_5m\nWHERE service = 'payment' AND ts >= now() - INTERVAL 30 MINUTE\nGROUP BY version" }),
-      msg(600, "orchestrator", 3, "tool_result", "v2.3 : 35 % d'erreurs sur /charge. v2.2 : 0,4 %. 2 hôtes sur 3 en v2.3."),
+      msg(700, "orchestrator", 3, "tool_call", "slice_breakdown(payment, error_rate, version)", { sql: "SELECT version, sum(errors)/sum(requests) AS rate\nFROM requests_5m\nWHERE service = 'payment' AND ts >= now() - INTERVAL 30 MINUTE\nGROUP BY version" }),
+      msg(600, "orchestrator", 3, "tool_result", "v2.3: 35% errors on /charge. v2.2: 0.4%. 2 of 3 hosts on v2.3."),
       done(3), run(4),
       msg(700, "orchestrator", 4, "tool_call", "recent_changes(payment, 90 min)", { sql: "SELECT ts, kind, version, detail FROM events\nWHERE service = 'payment' AND ts >= now() - INTERVAL 90 MINUTE\nORDER BY ts DESC" }),
-      msg(600, "orchestrator", 4, "tool_result", `Déploiement payment v2.3 à ${deployAt}, 10 minutes avant la panne.`),
+      msg(600, "orchestrator", 4, "tool_result", `Deploy of payment v2.3 at ${deployAt}, 10 minutes before the outage.`),
       done(4), run(5),
       msg(700, "orchestrator", 5, "tool_call", "forecast_if_nothing(payment, error_rate, 60 min)"),
-      msg(600, "orchestrator", 5, "tool_result", "Sans action, dans 60 min : 21 % à 26 % d'erreurs. Soit 1 900 à 2 600 paiements en échec par heure."),
-      msg(900, "orchestrator", 5, "proposal", "Je propose un retour arrière de payment vers v2.2. Seuls les hôtes en v2.3 échouent, et le déploiement précède la panne de 10 minutes.", large),
+      msg(600, "orchestrator", 5, "tool_result", "With no action, in 60 min: 21% to 26% errors. That is 1,900 to 2,600 failed payments per hour."),
+      msg(900, "orchestrator", 5, "proposal", "I propose rolling payment back to v2.2. Only the v2.3 hosts fail, and the deploy comes 10 minutes before the outage.", large),
       done(5), run(6),
-      msg(1100, "critic", 6, "critique", "D'accord. 35 % d'erreurs sur v2.3 contre 0,4 % sur v2.2, sur le même endpoint. Aucun autre changement dans les 90 dernières minutes.", small),
-      { wait: 300, type: "debate", data: { round: 1, verdict: "agree", reason: "Les chiffres concordent." } },
+      msg(1100, "critic", 6, "critique", "Agreed. 35% errors on v2.3 against 0.4% on v2.2, same endpoint. No other change in the last 90 minutes.", small),
+      { wait: 300, type: "debate", data: { round: 1, verdict: "agree", reason: "The numbers match." } },
       done(6), done(7, "skipped"), run(8),
       { wait: 500, type: "decision", data: { outcome: "agreed", decision } },
       { wait: 300, type: "approval_requested", data: { mobile_path: `/m/${id}` } },
@@ -301,35 +301,35 @@ function script(sc: Scenario, id: string, t0: number, inc: Incident): Step[] {
     const decision: Decision = {
       action: "rollback",
       target: { service: "cart", config: "pool Redis 5 → 50" },
-      condition: "Vérifier la latence de checkout 10 minutes après le retour arrière.",
-      cause: { service: "cart", dimension: "config", change: `Config cart : pool Redis 50 → 5 à ${deployAt}`, summary: "Le pool Redis réduit fait attendre chaque requête du panier." },
+      condition: "Check checkout latency 10 minutes after the rollback.",
+      cause: { service: "cart", dimension: "config", change: `Cart config: Redis pool 50 → 5 at ${deployAt}`, summary: "The smaller Redis pool makes every cart request wait." },
       range: { service: "cart", metric: "p95_ms", horizon_minutes: 60, if_nothing: { q10: 1300, q50: 1480, q90: 1700 }, unit: "ms" },
-      impact: { label: "paniers abandonnés par heure", if_nothing: { q10: 120, q50: 185, q90: 260 } },
+      impact: { label: "abandoned carts per hour", if_nothing: { q10: 120, q50: 185, q90: 260 } },
       evidence: [
-        { finding: "Les 3 hôtes de cart ralentissent autant : ce n'est pas une machine" },
-        { finding: `Changement de config du pool Redis à ${deployAt}` },
+        { finding: "All 3 cart hosts slow down equally: it is not one machine" },
+        { finding: `Redis pool config change at ${deployAt}` },
       ],
-      notify: ["équipe panier", "équipe checkout"],
-      headline: "Remettre le pool Redis de cart à 50, puis vérifier checkout",
+      notify: ["cart team", "checkout team"],
+      headline: "Set the cart Redis pool back to 50, then check checkout",
       confidence: 0.72,
     };
     return [
       run(1),
-      msg(500, "orchestrator", 1, "thought", `La latence p95 de cart est à ${v(inc.value)}, la fourchette monte à ${v(inc.band.q90)}.`, large),
+      msg(500, "orchestrator", 1, "thought", `Cart p95 latency is at ${v(inc.value)}; the range tops out at ${v(inc.band.q90)}.`, large),
       done(1), run(2),
-      msg(600, "orchestrator", 2, "tool_result", "cart ×4, checkout ×1,5. Les autres services sont dans leur fourchette."),
+      msg(600, "orchestrator", 2, "tool_result", "cart ×4, checkout ×1.5. The other services are inside their band."),
       done(2), run(3),
       msg(700, "orchestrator", 3, "tool_call", "slice_breakdown(cart, p95_ms, host)", { sql: "SELECT host, avgWeighted(p95_ms, requests) AS p95\nFROM requests_5m\nWHERE service = 'cart' AND ts >= now() - INTERVAL 30 MINUTE\nGROUP BY host" }),
-      msg(600, "orchestrator", 3, "tool_result", "cart-1 1 420 ms, cart-2 1 460 ms, cart-3 1 440 ms : les 3 hôtes ralentissent pareil."),
+      msg(600, "orchestrator", 3, "tool_result", "cart-1 1,420 ms, cart-2 1,460 ms, cart-3 1,440 ms: all 3 hosts slow down the same."),
       done(3), run(4),
       msg(700, "orchestrator", 4, "tool_call", "recent_changes(cart, 90 min)", { sql: "SELECT ts, kind, detail FROM events\nWHERE service = 'cart' AND ts >= now() - INTERVAL 90 MINUTE" }),
-      msg(600, "orchestrator", 4, "tool_result", `Config cart : pool Redis 50 → 5, à ${deployAt}.`),
+      msg(600, "orchestrator", 4, "tool_result", `Cart config: Redis pool 50 → 5, at ${deployAt}.`),
       done(4), run(5),
-      msg(700, "orchestrator", 5, "tool_result", "Sans action, dans 60 min : 1 300 à 1 700 ms. 120 à 260 paniers abandonnés par heure."),
-      msg(900, "orchestrator", 5, "proposal", "Je propose de remettre le pool Redis à 50 connexions. Le ralentissement touche tous les hôtes et commence avec le changement de config.", large),
+      msg(700, "orchestrator", 5, "tool_result", "With no action, in 60 min: 1,300 to 1,700 ms. 120 to 260 abandoned carts per hour."),
+      msg(900, "orchestrator", 5, "proposal", "I propose setting the Redis pool back to 50 connections. The slowdown hits every host and starts with the config change.", large),
       done(5), run(6),
-      msg(1100, "critic", 6, "critique", "Retour arrière d'accord, mais checkout ralentit aussi (×1,5). Je demande une condition : vérifier checkout 10 minutes après.", small),
-      { wait: 300, type: "debate", data: { round: 1, verdict: "compromise", reason: "Action acceptée sous condition." } },
+      msg(1100, "critic", 6, "critique", "Rollback agreed, but checkout is slowing too (×1.5). I ask for a condition: check checkout 10 minutes later.", small),
+      { wait: 300, type: "debate", data: { round: 1, verdict: "compromise", reason: "Action accepted on condition." } },
       done(6), done(7, "skipped"), run(8),
       { wait: 500, type: "decision", data: { outcome: "compromise", decision } },
       { wait: 300, type: "approval_requested", data: { mobile_path: `/m/${id}` } },
@@ -339,35 +339,35 @@ function script(sc: Scenario, id: string, t0: number, inc: Incident): Step[] {
   const decision: Decision = {
     action: "scale_up",
     target: { service: "frontend", factor: "×3" },
-    cause: { service: "frontend", dimension: "traffic", summary: "Le trafic a triplé. La latence suit la charge sur les deux versions." },
+    cause: { service: "frontend", dimension: "traffic", summary: "Traffic tripled. Latency follows load on both versions." },
     range: { service: "frontend", metric: "p95_ms", horizon_minutes: 60, if_nothing: { q10: 560, q50: 640, q90: 720 }, unit: "ms" },
-    impact: { label: "requêtes lentes (> 500 ms) par heure", if_nothing: { q10: 41000, q50: 52000, q90: 63000 } },
+    impact: { label: "slow requests (> 500 ms) per hour", if_nothing: { q10: 41000, q50: 52000, q90: 63000 } },
     evidence: [
-      { finding: "v5.1 et v5.0 ont la même latence (610 contre 598 ms)" },
-      { finding: "Trafic ×3 sur frontend et checkout, sans événement associé" },
+      { finding: "v5.1 and v5.0 have the same latency (610 vs 598 ms)" },
+      { finding: "Traffic ×3 on frontend and checkout, with no related event" },
     ],
-    notify: ["équipe plateforme", "équipe frontend"],
-    headline: "Ajouter de la capacité à frontend et checkout (×3)",
+    notify: ["platform team", "frontend team"],
+    headline: "Add capacity to frontend and checkout (×3)",
     confidence: 0.64,
   };
   return [
     run(1),
-    msg(500, "orchestrator", 1, "thought", `La latence p95 de frontend est à ${v(inc.value)} pour une fourchette à ${v(inc.band.q90)}, et le débit a triplé.`, large),
+    msg(500, "orchestrator", 1, "thought", `Frontend p95 latency is at ${v(inc.value)} for a range up to ${v(inc.band.q90)}, and throughput tripled.`, large),
     done(1), done(2), run(3), run(4),
     msg(700, "orchestrator", 4, "tool_call", "recent_changes(frontend, 90 min)", { sql: "SELECT ts, kind, version, detail FROM events\nWHERE service = 'frontend' AND ts >= now() - INTERVAL 90 MINUTE" }),
-    msg(600, "orchestrator", 4, "tool_result", `Déploiement frontend v5.1 à ${deployAt}, 5 minutes avant le pic.`),
+    msg(600, "orchestrator", 4, "tool_result", `Deploy of frontend v5.1 at ${deployAt}, 5 minutes before the spike.`),
     msg(700, "orchestrator", 3, "tool_call", "slice_breakdown(frontend, p95_ms, version)", { sql: "SELECT version, avgWeighted(p95_ms, requests) AS p95\nFROM requests_5m\nWHERE service = 'frontend' AND ts >= now() - INTERVAL 30 MINUTE\nGROUP BY version" }),
     msg(600, "orchestrator", 3, "tool_result", "v5.1 : 610 ms. v5.0 : 598 ms."),
     done(3), done(4), run(5),
-    msg(900, "orchestrator", 5, "proposal", "Je propose un retour arrière de frontend v5.1 : le déploiement précède le pic de 5 minutes.", large),
+    msg(900, "orchestrator", 5, "proposal", "I propose rolling frontend back from v5.1: the deploy comes 5 minutes before the spike.", large),
     done(5), run(6),
-    msg(1100, "critic", 6, "critique", "Désaccord. Les deux versions ont la même latence, 610 contre 598 ms. Un retour arrière ne baissera pas un trafic ×3. J'ajouterais de la capacité.", small),
-    { wait: 300, type: "debate", data: { round: 1, verdict: "disagree", reason: "La version n'explique pas la latence." } },
-    msg(900, "orchestrator", 5, "proposal", "Je maintiens un doute : le pic arrive juste après v5.1. Je garde le retour arrière.", large),
-    msg(1000, "critic", 6, "critique", "Toujours en désaccord après 2 tours. Les chiffres pointent la charge, pas la version.", small),
-    { wait: 300, type: "debate", data: { round: 2, verdict: "disagree", reason: "Le désaccord reste." } },
+    msg(1100, "critic", 6, "critique", "Disagree. Both versions have the same latency, 610 vs 598 ms. A rollback will not lower ×3 traffic. I would add capacity.", small),
+    { wait: 300, type: "debate", data: { round: 1, verdict: "disagree", reason: "The version does not explain the latency." } },
+    msg(900, "orchestrator", 5, "proposal", "I still doubt it: the spike comes right after v5.1. I keep the rollback.", large),
+    msg(1000, "critic", 6, "critique", "Still disagree after 2 rounds. The numbers point at load, not the version.", small),
+    { wait: 300, type: "debate", data: { round: 2, verdict: "disagree", reason: "The disagreement stays." } },
     done(6), run(7),
-    msg(1200, "judge", 7, "verdict", "Je tranche pour la capacité : la latence suit le trafic sur les deux versions, et un retour arrière ne traite pas la charge.", { ...large, latency_ms: 2100, cost_usd: 0.0035 }),
+    msg(1200, "judge", 7, "verdict", "I rule for capacity: latency follows traffic on both versions, and a rollback does not deal with load.", { ...large, latency_ms: 2100, cost_usd: 0.0035 }),
     done(7), run(8),
     { wait: 500, type: "decision", data: { outcome: "judge", decision } },
     { wait: 300, type: "approval_requested", data: { mobile_path: `/m/${id}` } },

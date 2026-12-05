@@ -13,7 +13,7 @@ export default function CountUp({ to, decimals = 0, prefix = "", suffix = "" }: 
     const c = animate(0, to, { duration: 1.6, ease: [0.16, 1, 0.3, 1], onUpdate: setV });
     return () => c.stop();
   }, [inView, to]);
-  const text = v.toLocaleString("fr-FR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  const text = v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   return (
     <span ref={ref} className="tabular-nums">
       {prefix}

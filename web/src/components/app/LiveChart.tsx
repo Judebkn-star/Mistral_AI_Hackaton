@@ -8,7 +8,7 @@ import { fmtValue, parseTs, type ForecastPoint, type Metric, type SeriesPoint } 
 // mais une légende de lecture sous la courbe. Survol : réticule et infobulle.
 const H = 280;
 const P = { l: 58, r: 16, t: 16, b: 28 };
-const hhmm = (ts: string) => parseTs(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+const hhmm = (ts: string) => parseTs(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
 type Slot = { ts: string; value: number | null; q10: number | null; q50: number | null; q90: number | null; out: boolean };
 
@@ -59,7 +59,7 @@ export default function LiveChart({ points, metric, forecast = [] }: { points: S
   if (points.length < 2) {
     return (
       <div ref={wrap} className="grid h-[280px] place-items-center text-muted">
-        En attente des données…
+        Waiting for data…
       </div>
     );
   }
@@ -96,7 +96,7 @@ export default function LiveChart({ points, metric, forecast = [] }: { points: S
         height={H}
         className="block touch-none"
         role="img"
-        aria-label={`Mesure ${metric} et fourchette prévue par Timestral`}
+        aria-label={`${metric} reading and the Timestral forecast band`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >
@@ -123,7 +123,7 @@ export default function LiveChart({ points, metric, forecast = [] }: { points: S
             <rect x={x(nowIdx)} y={P.t} width={x(slots.length - 1) - x(nowIdx)} height={H - P.t - P.b} fill="var(--band)" opacity={0.35} />
             <line x1={x(nowIdx)} x2={x(nowIdx)} y1={P.t} y2={H - P.b} stroke="var(--muted)" strokeDasharray="2 3" />
             <text x={x(nowIdx) + 6} y={P.t + 12} className="fill-[var(--muted)] text-[11px]">
-              Prévision de l&apos;heure suivante
+              Forecast for the next hour
             </text>
           </g>
         )}
@@ -161,20 +161,20 @@ export default function LiveChart({ points, metric, forecast = [] }: { points: S
           style={{ left: Math.min(Math.max(x(hover) / w, 0), 1) * 100 + "%", transform: `translateX(${x(hover) > w * 0.65 ? "-108%" : "8%"})` }}
         >
           <p className="font-mono text-muted">
-            {hhmm(hp.ts)} (simulé){hp.value == null ? " · prévision" : ""}
+            {hhmm(hp.ts)} (simulated){hp.value == null ? " · forecast" : ""}
           </p>
           {hp.value != null && <p className="mt-1 text-[16px] font-semibold tabular-nums">{fmtValue(metric, hp.value)}</p>}
           <p className="text-muted">
-            {hp.q10 != null && hp.q90 != null ? `Fourchette ${fmtValue(metric, hp.q10)} à ${fmtValue(metric, hp.q90)}` : "Pas de prévision pour ce point"}
+            {hp.q10 != null && hp.q90 != null ? `Band ${fmtValue(metric, hp.q10)} to ${fmtValue(metric, hp.q90)}` : "No forecast for this point"}
           </p>
-          {hp.out && <p className="mt-1 font-semibold text-red">▲ Hors fourchette</p>}
+          {hp.out && <p className="mt-1 font-semibold text-red">▲ Outside the band</p>}
         </div>
       )}
       <div className="mt-2 flex flex-wrap gap-5 pl-[58px] text-[12px] text-muted">
-        <span className="flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-sm bg-[var(--band)]" />Fourchette Timestral (q10 à q90)</span>
-        <span className="flex items-center gap-1.5"><i className="h-0 w-4 border-t border-dashed border-muted" />Médiane prévue</span>
-        <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-ink" />Mesuré</span>
-        <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-red" />Hors fourchette</span>
+        <span className="flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-sm bg-[var(--band)]" />Timestral band (q10 to q90)</span>
+        <span className="flex items-center gap-1.5"><i className="h-0 w-4 border-t border-dashed border-muted" />Forecast median</span>
+        <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-ink" />Measured</span>
+        <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-red" />Outside the band</span>
       </div>
     </div>
   );

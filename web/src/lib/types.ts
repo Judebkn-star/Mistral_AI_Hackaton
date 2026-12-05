@@ -59,29 +59,29 @@ export interface SentinelleEvent { type: string; ts: string; data: Record<string
 
 export interface Health { db: string; llm: string; forecaster: string; tracing: string; sim_now?: string; public_url?: string | null; agent_db?: string }
 
-export const METRIC_LABEL: Record<Metric, string> = { rps: "débit", p95_ms: "latence p95", error_rate: "erreurs" };
+export const METRIC_LABEL: Record<Metric, string> = { rps: "throughput", p95_ms: "p95 latency", error_rate: "errors" };
 export const METRIC_UNIT: Record<Metric, string> = { rps: "req/s", p95_ms: "ms", error_rate: "%" };
 export const ACTION_LABEL: Record<Action, string> = {
-  rollback: "Retour arrière",
-  scale_up: "Ajouter de la capacité",
-  do_nothing: "Ne rien faire",
+  rollback: "Roll back",
+  scale_up: "Add capacity",
+  do_nothing: "Do nothing",
 };
 export const AGENT: Record<AgentName, { name: string; initial: string; chip: string }> = {
-  orchestrator: { name: "Orchestrateur", initial: "O", chip: "chip-orch" },
-  critic: { name: "Critique", initial: "C", chip: "chip-critic" },
-  judge: { name: "Juge", initial: "J", chip: "chip-judge" },
-  human: { name: "Humain", initial: "H", chip: "chip-human" },
+  orchestrator: { name: "Orchestrator", initial: "O", chip: "chip-orch" },
+  critic: { name: "Critic", initial: "C", chip: "chip-critic" },
+  judge: { name: "Judge", initial: "J", chip: "chip-judge" },
+  human: { name: "Human", initial: "H", chip: "chip-human" },
   system: { name: "Sentinelle", initial: "S", chip: "chip-system" },
 };
 export const SCENARIOS: { id: Scenario; label: string }[] = [
-  { id: "payment_v23", label: "Paiement cassé après v2.3" },
-  { id: "cart_slow", label: "Le panier ralentit" },
-  { id: "spike_after_deploy", label: "Pic de trafic après déploiement" },
+  { id: "payment_v23", label: "Payment broken after v2.3" },
+  { id: "cart_slow", label: "Cart is slowing down" },
+  { id: "spike_after_deploy", label: "Traffic spike after a deploy" },
 ];
 
-/** error_rate est une fraction : l'interface l'affiche en pourcentage. */
+/** error_rate is a fraction : the UI shows it as a percentage. */
 export function fmtValue(metric: Metric, v: number): string {
-  if (metric === "error_rate") return `${(v * 100).toFixed(v < 0.1 ? 1 : 0)} %`;
+  if (metric === "error_rate") return `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`;
   if (metric === "p95_ms") return `${Math.round(v)} ms`;
   return `${v >= 100 ? Math.round(v) : v.toFixed(1)} req/s`;
 }
