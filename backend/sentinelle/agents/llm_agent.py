@@ -55,7 +55,25 @@ async def fill_tools(env: AgentEnv, data: dict, agent: str, step: int) -> dict:
         band: Band = i["band"]
         data["impact"] = Impact(label=i["extra"]["label"], if_nothing=band,
                                 saved_if_action=band if data.get("action") != "do_nothing" else None).model_dump()
+        if len(str(data.get("headline") or "")) > HEADLINE_MAX:
+            data["headline"] = _phone_headline(data, svc, band)
     return data
+
+
+HEADLINE_MAX = 110   # the phone shows one line; Mistral Large tends to write a full paragraph
+
+
+def _phone_headline(data: dict, svc: str, band: Band) -> str:
+    """Same templates as the rules agent, filled with the tool numbers."""
+    act, target = data.get("action"), data.get("target") or {}
+    saved = "paiements sauvés" if svc == "payment" else "requêtes sauvées"
+    if act == "rollback" and target.get("to_version"):
+        return f"Revenir à {svc} {target['to_version']} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
+    if act == "rollback":
+        return f"Revenir à la config précédente de {svc} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
+    if act == "scale_up":
+        return f"Ajouter de la capacité sur {svc} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
+    return f"Ne rien faire pour l'instant sur {svc}"
 
 
 async def run_llm_agent(env: AgentEnv, agent: str, step: int, model: str, system: str, user: str,
@@ -66,7 +84,14 @@ async def run_llm_agent(env: AgentEnv, agent: str, step: int, model: str, system
     final_text = ""
     for _ in range(max_calls + 2):
         offer = TOOL_SCHEMAS if calls_done < max_calls else None
-        r = await env.llm.chat(model, messages, tools=offer)
+        if offer is None:
+            # No tools left: without this explicit ask, Mistral Large writes the tool calls it still
+            # wants as JSON text, which then fails validation.
+            hint = json.dumps(DECISION_EXAMPLE, ensure_ascii=False) if schema is Decision else ""
+            messages.append({"role": "user", "content": (
+                f"Tu n'as plus d'appels d'outils. Avec les résultats déjà obtenus, rends maintenant ta réponse finale : "
+                f"UNIQUEMENT le JSON {schema.__name__}, sans texte autour." + (f" Structure : {hint}" if hint else ""))})
+        r = await env.llm.chat(model, messages, tools=offer, json_mode=offer is None)
         _trace_gen(env, agent, model, messages, r)
         last = r
         if not r["tool_calls"] or offer is None:

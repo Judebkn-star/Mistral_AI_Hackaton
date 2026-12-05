@@ -207,6 +207,17 @@ class ClickHouseStore:
         self._client = clickhouse_connect.get_client(
             host=s.clickhouse_host, port=s.clickhouse_port, username=user, password=pwd,
             secure=True, database="default", settings=settings)
+        self.use_database(s.clickhouse_database)
+
+    def use_database(self, name: str) -> None:
+        """Make unqualified table names (as agents write them) resolve to our database. On a fresh
+        instance the database does not exist yet: we stay on "default" until init_schema creates it."""
+        try:
+            with self._lock:
+                if str(self._client.command(f"EXISTS DATABASE {name}")).strip() == "1":
+                    self._client.database = name
+        except Exception as e:  # noqa: BLE001
+            log.warning("ClickHouse: cannot select database %s (%s)", name, e)
 
     def query(self, sql: str, params: dict | None = None) -> list[dict]:
         sql = format_sql(sql, params)
@@ -247,3 +258,5 @@ def init_schema(store: Store) -> None:
         raise StoreError("init_schema needs a read-write store")
     for stmt in _split_statements(SCHEMA_PATH.read_text(encoding="utf-8")):
         store.command(stmt)
+    if isinstance(store, ClickHouseStore):
+        store.use_database(get_settings().clickhouse_database)
