@@ -17,7 +17,7 @@ Sentinelle est une app web d'astreinte. Timestral prévoit chaque service. Quand
 - LibreChat en bonus : après la démo, le jury y pose ses questions (« Pourquoi ce retour arrière ? »).
 - Premier waouh : les agents au travail. L'écran montre le plan de l'Orchestrateur et les messages entre agents. Le plan liste chaque étape et son acteur : l'Orchestrateur (SQL, Timestral, brouillon du correctif), le Critique, le Juge, l'Humain.
 - Le SQL, la prévision, la latence et le coût s'ouvrent d'un clic sur chaque agent.
-- Nom : Sentinelle. Look « salle de contrôle de nuit » : bleu nuit, or, et rouge pour les pannes.
+- Nom : Sentinelle. Look clair et chaud, inspiré d'incident.io : fond blanc cassé, une seule couleur d'accent pour les actions, rouge pour les pannes. Un mode sombre reprend les mêmes couleurs. Décision du 5 décembre : elle remplace la « salle de contrôle de nuit ».
 
 ## Périmètre
 **Inclus :** les 2 vues, la page mobile, la chaîne complète (détection, enquête, débat, décision, « oui » humain, trace), le backtest, l'évaluation notée, le coût par run, le bouton à 3 pannes.
@@ -27,8 +27,12 @@ Sentinelle est une app web d'astreinte. Timestral prévoit chaque service. Quand
 **Exclu (pour l'instant) :** le mode rejeu. Toute action réelle hors du bac à sable.
 
 ## Personnes
-- **Équipe (4 à 5) :** Python : agents et Langfuse. SQL : télémétrie, Timestral, backtest. Front : l'app. Design : vidéo et pitch. 5e personne : FastAPI. À 4, la personne Python fait aussi FastAPI. Capitaine : inscription, mentors, jalons et rendu ; ce rôle s'ajoute à un autre.
-- **Pendant la démo :** la personne design parle. La personne front pilote l'app. La personne Python répond aux questions.
+- **Équipe (4) :**
+  - @aekzer : Capitaine (inscription, mentors, jalons, rendu) et FastAPI (le back).
+  - @Judebkn-star : Front (l'app) et Python (agents et Langfuse).
+  - @nataliamedranosow : SQL (télémétrie, Timestral, backtest).
+  - @Assokev : Design (vidéo et pitch).
+- **Pendant la démo :** @Assokev parle. @Judebkn-star pilote l'app, puis répond aux questions.
 - **Utilisateurs et clients :**
   - la SRE d'astreinte : elle reçoit l'alerte et valide le correctif ;
   - le chef SRE ou CTO : il paie l'outil et lit le coût par incident ;
@@ -80,6 +84,7 @@ Sentinelle est une app web d'astreinte. Timestral prévoit chaque service. Quand
 - LibreChat au centre : les agents se voient moins.
 - Salle de contrôle seule : le backtest et la trace risquent de manquer.
 - Streamlit : le waouh visuel est limité.
+- Look « salle de contrôle de nuit » seul (bleu nuit, or) : moins lisible en vidéo. Il survit comme mode sombre.
 - Next.js tout-en-un : Timestral tourne en Python, il faudrait un 2e service.
 - Débat libre : le coût et la durée sont imprévisibles.
 - Simulateur maison : on perdrait la vraie panne de paiement fournie.
@@ -119,7 +124,7 @@ Le backtest compare Timestral à 2 baselines (un seuil fixe et la même heure la
 
 ## Contraintes
 - Rendu à 16h00, sans retard possible : dépôt Git, vidéo de démo, lien du projet Langfuse.
-- Départ à zéro à 11h35, avec une équipe de 4 à 5.
+- Départ à zéro à 11h35, avec une équipe de 4.
 - Règles du jury : Timestral fait les prévisions, chaque run est tracé dans Langfuse, tout va dans ClickHouse, rien ne touche le monde réel sans humain.
 
 ## Lancement et maintenance
