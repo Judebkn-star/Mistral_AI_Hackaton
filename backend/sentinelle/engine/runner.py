@@ -339,21 +339,30 @@ class Engine:
         self.publish("approved", {"investigation_id": investigation_id, "answer": "yes"})
         await self._mark_approved(investigation_id, 1)
         dec = inv.decision
+        fixed = False
         if dec is not None:
             try:
                 async with self._lock:
-                    await self.db(sandbox.execute, self.deps, self.store, dec, self.sim_now())
+                    fixed = bool(await self.db(sandbox.execute, self.deps, self.store, dec, self.sim_now()))
             except Exception:
                 log.exception("sandbox action failed")
             msgs = sandbox.build_messages(dec)
-            self.publish("action_executed", {"investigation_id": investigation_id,
-                                             "action": dec.action, "sandbox": True, "messages": msgs})
+            self.publish("action_executed", {"investigation_id": investigation_id, "action": dec.action,
+                                             "sandbox": True, "fixed": fixed, "messages": msgs})
+            text = sandbox.action_text(dec)
+            if not fixed and dec.action != "do_nothing":
+                text += (" Elle n'a corrigé aucune panne active (mauvais service ou mauvaise action) : "
+                         "la panne continue.")
             am = AgentMessage(investigation_id=investigation_id, agent="system", step=8, kind="action",
-                              text=sandbox.action_text(dec), ts=_now())
+                              text=text, ts=_now())
             inv.messages.append(am)
             self.publish("agent_message", am.model_dump(mode="json"))
+        # Watch for the return to band. An action that fixed nothing only releases the service (on return
+        # to band or a new injection), like a rejection: never a "resolved", never a service stuck forever.
         self._watch[investigation_id] = {"service": inv.incident.service,
-                                         "metric": inv.incident.metric, "ok": 0}
+                                         "metric": inv.incident.metric, "ok": 0,
+                                         **({} if fixed or dec is None or dec.action == "do_nothing"
+                                            else {"release_only": True})}
         return "approved"
 
     async def _mark_approved(self, iid: str, val: int) -> None:

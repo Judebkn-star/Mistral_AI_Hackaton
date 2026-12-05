@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -10,8 +11,9 @@ from sentinelle.db.store import Store
 from sentinelle.forecast.models import Forecaster
 from sentinelle.models import ForecastPoint, ForecastResult
 
+log = logging.getLogger("sentinelle.forecast")
 STEP = timedelta(minutes=5)
-MAX_FROZEN_STEPS = 288  # one day: past that, an open incident gets a fresh band again
+MAX_FROZEN_STEPS = 48  # 4 h: past that, an open incident gets a fresh band again
 
 
 def refresh_forecasts(store: Store, forecaster: Forecaster, sim_now: datetime,
@@ -33,8 +35,12 @@ def refresh_forecasts(store: Store, forecaster: Forecaster, sim_now: datetime,
         idx = [i for i, (k, _) in enumerate(keys) if k == svc]
         if not idx:
             continue
-        sub = forecaster.forecast(q.context_matrix(store, [keys[i] for i in idx], t, s.context_steps),
-                                  lag + horizon)
+        try:
+            sub = forecaster.forecast(q.context_matrix(store, [keys[i] for i in idx], t, s.context_steps),
+                                      lag + horizon)
+        except Exception as e:  # noqa: BLE001 - a long horizon must never cost the other services their band
+            log.warning("frozen forecast failed for %s (%s): fresh band instead", svc, e)
+            continue
         for j, i in enumerate(idx):
             out[i] = sub[j, lag:lag + horizon]
     results, rows = [], []

@@ -183,3 +183,19 @@ def test_frozen_band_keeps_outage_out(env):
     pts = [p for p in q.latest_points(s, now) if p["service"] == "payment" and p["metric"] == "error_rate"]
     assert pts and pts[0]["out"], pts
     sc.reset_live(s, start)
+
+
+def test_frozen_forecast_failure_keeps_other_bands(env):
+    """If the long frozen forecast fails, every service still gets a band."""
+    from sentinelle.forecast import MockSeasonalForecaster, refresh_forecasts
+    s, start = env["s"], env["start"]
+
+    class Picky(MockSeasonalForecaster):
+        def forecast(self, context, horizon):
+            if horizon > 12:
+                raise RuntimeError("horizon too long")
+            return super().forecast(context, horizon)
+
+    res = refresh_forecasts(s, Picky(), start, 12, frozen={"payment": start - timedelta(minutes=30)})
+    got = {(r.service, r.metric) for r in res if r.points}
+    assert ("payment", "error_rate") in got and len(got) == 27

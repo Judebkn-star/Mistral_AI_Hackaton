@@ -110,3 +110,31 @@ def test_ro_store_failure_gives_guarded_view():
         finally:
             await eng.stop()
     asyncio.run(go())
+
+
+def test_unfixed_action_never_resolves():
+    """The sandbox fixed nothing (wrong service): say so, no "resolved", the service is not stuck."""
+    async def go():
+        deps = make_fakes()
+        deps.scenarios.apply_action = lambda s, i, a, t, service=None: False
+        eng = Engine(settings=Settings(tick_seconds=0.02), deps=deps)
+        await eng.start()
+        try:
+            q = eng.bus.subscribe(replay=False)
+            await eng.inject("payment_v23")
+            await wait_for(lambda: any(i.status == "awaiting_approval" for i in eng.investigations.values()))
+            assert await eng.approve("inv1", "yes") == "approved"
+            await asyncio.sleep(0.2)
+            evs = []
+            while not q.empty():
+                evs.append(q.get_nowait())
+            done = [e for e in evs if e.type == "action_executed"]
+            assert done and done[0].data["fixed"] is False
+            assert not any(e.type == "resolved" for e in evs)
+            assert eng.investigations["inv1"].status != "resolved"
+            assert "corrigé aucune panne" in eng.investigations["inv1"].messages[-1].text
+            await eng.inject("payment_v23")
+            assert "payment" not in eng.active_incidents
+        finally:
+            await eng.stop()
+    asyncio.run(go())
