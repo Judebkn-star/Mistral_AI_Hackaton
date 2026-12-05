@@ -146,6 +146,9 @@ cd backend && TIMESTRAL_ENABLED=false ../.venv/bin/pytest -q
 
 ## Documentation et équipe
 
+- [docs/CONTEXTE.md](docs/CONTEXTE.md) : contexte hackathon, architecture détaillée et organisation du dépôt.
+- [docs/JOURNAL_DE_BORD.md](docs/JOURNAL_DE_BORD.md) : chronologie réelle de la journée et décisions techniques.
+- [docs/NAPKIN.md](docs/NAPKIN.md) : erreurs rencontrées, pièges terrain et corrections appliquées.
 - [docs/CONTRATS.md](docs/CONTRATS.md) : contrats API, tables ClickHouse, SSE et plan en 8 étapes.
 - [docs/RESULTATS.md](docs/RESULTATS.md) : backtest complet Timestral-209M (vraie télémétrie Track 2 + démo) et limites expliquées.
 - [docs/DONNEES.md](docs/DONNEES.md) : schéma et analyse des données.
