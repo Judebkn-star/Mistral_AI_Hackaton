@@ -69,12 +69,12 @@ Qui : @aekzer. Issue : [#1](https://github.com/Judebkn-star/Mistral_AI_Hackaton/
 
 Qui : @nataliamedranosow. Issue : [#2](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/2).
 
-Cases cochées quand le fichier existe et que le script a tourné (chargement de la télémétrie, backtest et chiffres relancés). Restent décochées : le test de Timestral depuis SQL, la prévision toutes les 5 minutes et les 3 pannes en SQL, dont le code existe mais n'a pas été exécuté.
+Cases cochées quand le fichier existe et que le script a tourné (chargement de la télémétrie, backtest et chiffres relancés). Test de Timestral depuis SQL : `sql/timestral_udf.py` lancé, prévision de 3 pas en 3,4 s sur CPU (chargement du modèle compris, via chDB). Restent décochées : la prévision toutes les 5 minutes et les 3 pannes en SQL, dont le code existe mais n'a pas été exécuté.
 
 - [x] `12h30` Lancer le téléchargement de Timestral (poids de 837 Mo) : github.com/mistralai/timestral.
 - [x] `12h45` Récupérer le resource pack sur le Discord Mistral. Charger la télémétrie de la track 2 dans ClickHouse.
 - [x] `12h45` Écrire le schéma et la durée de la télémétrie dans `docs/DONNEES.md`.
-- [ ] `12h45` Tester l'appel de Timestral depuis SQL. Mesurer sa vitesse sur CPU (office hours). S'il échoue : plan B, Timestral en Python qui écrit dans ClickHouse.
+- [x] `12h45` Tester l'appel de Timestral depuis SQL. Mesurer sa vitesse sur CPU (office hours). S'il échoue : plan B, Timestral en Python qui écrit dans ClickHouse.
 - [x] `13h00` Créer la table des prévisions : série, heure de la prévision, horizon, fourchette (q10, q50, q90), taille du modèle.
 - [ ] `13h00` Prévoir le débit, la latence p95 et les erreurs de chaque service, toutes les 5 minutes.
 - [x] `13h00` Lancer le backtest sur une fenêtre jamais vue : Timestral contre 2 baselines (seuil fixe, même heure la veille). **(preuve minimum)**
