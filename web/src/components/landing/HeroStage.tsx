@@ -88,7 +88,7 @@ function Network({ phase }: { phase: number }) {
       {LABELS.map((l) => (
         <motion.span
           key={l.text}
-          className="absolute -translate-x-1/2 whitespace-nowrap text-[13px] font-semibold text-ink/80"
+          className="absolute -translate-x-1/2 whitespace-nowrap text-[13px] font-semibold text-white/75"
           style={{ left: `${l.x}%`, top: `${l.y}%` }}
           animate={{ opacity: l.show.includes(phase) ? 1 : 0.15, scale: l.show.includes(phase) ? 1 : 0.96 }}
           transition={{ duration: 0.6 }}

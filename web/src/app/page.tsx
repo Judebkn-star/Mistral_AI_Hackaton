@@ -8,8 +8,8 @@ export default function Home() {
       <main>
         <HeroText />
         <HeroStage />
-        <HowItWorks />
         <Proof />
+        <HowItWorks />
         <Guardrails />
         <Stack />
         <FinalCta />

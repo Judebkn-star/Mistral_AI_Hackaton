@@ -1,18 +1,9 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import { GeistSans } from "geist/font";
 import { GeistMono } from "geist/font/mono";
 import { SentinelleProvider } from "@/lib/store";
+import "@fontsource-variable/inter";
 import "./globals.css";
-
-// Polices hébergées dans le projet : rien à télécharger le jour de la démo, même sans Wi-Fi.
-const serif = localFont({
-  variable: "--font-serif-display",
-  src: [
-    { path: "../fonts/instrument-serif-latin-400-normal.woff2", weight: "400", style: "normal" },
-    { path: "../fonts/instrument-serif-latin-400-italic.woff2", weight: "400", style: "italic" },
-  ],
-});
 
 export const metadata: Metadata = {
   title: "Sentinelle · l'agent d'astreinte",
@@ -27,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="fr"
       suppressHydrationWarning
-      className={`${GeistSans.variable} ${GeistMono.variable} ${serif.variable} h-full antialiased`}
+      className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useSentinelle } from "@/lib/store";
+import { followInvestigation } from "@/lib/demoShare";
 import type { Decision } from "@/lib/types";
 
 // Page du téléphone, ouverte par le QR code : une ligne et un bouton.
@@ -14,13 +15,19 @@ export default function MobileApprove() {
   const [remote, setRemote] = useState<{ decision: Decision | null; status: string } | null>(null);
   const [sent, setSent] = useState<"yes" | "no" | null>(null);
 
-  // En direct, la décision vient du back. En démo, elle vient de l'enquête de cet onglet.
+  // En direct, la décision vient du back. En démo, d'un autre onglet ou de cet onglet.
   useEffect(() => {
     if (s.mode !== "live") return;
     fetch(`/api/investigations/${id}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((r) => r && setRemote({ decision: r.decision, status: r.status }))
       .catch(() => {});
+  }, [s.mode, id]);
+
+  // En démo, l'enquête tourne dans l'onglet de la salle : on la suit par localStorage et BroadcastChannel.
+  useEffect(() => {
+    if (s.mode !== "demo") return;
+    return followInvestigation(id, (r) => setRemote({ decision: r.decision, status: r.status }));
   }, [s.mode, id]);
 
   const local = s.current?.id === id ? s.current : null;
