@@ -125,3 +125,42 @@ def test_langfuse_recoit_des_traces_masquees():
     assert "10.2.3.4" not in sent and "jean@exemple.fr" not in sent and "abc123" not in sent
     gen = tracer._lf.obs[2].calls[1]
     assert gen["usage_details"] == {"input": 5} and gen["cost_details"] == {"total": 0.1}
+
+
+def _orchestrator(script, steps=2):
+    from sentinelle_agents.agents import Orchestrator
+    from sentinelle_agents.stubs import SCENARIOS, ScriptedForecast, ScriptedLLM, ScriptedSql
+
+    settings = Settings()
+    settings.max_tool_steps = steps
+    orch = Orchestrator(
+        llm=ScriptedLLM({"orchestrator": script}), sql=ScriptedSql([]), forecast=ScriptedForecast([]),
+        settings=settings, tracer=NoopTracer(),
+    )
+    return orch, SCENARIOS["payment_v23"]["incident"]
+
+
+_SQL = {"tool": "sql", "input": "SELECT 1"}
+_FINAL = {"final": {"action": "rollback", "action_target": "payment v2.3",
+                    "forecast_range": {"q10": 0, "q50": 0.01, "q90": 0.03}}}
+
+
+def test_orchestrateur_conclut_quand_les_etapes_sont_epuisees():
+    orch, incident = _orchestrator([_SQL, _SQL, _FINAL])
+    p = orch.investigate(incident)
+    assert p.action == "rollback"
+    assert "Plus aucun outil" in orch.history[-1]
+
+
+def test_orchestrateur_sans_conclusion_rend_do_nothing_a_l_humain():
+    orch, incident = _orchestrator([_SQL, _SQL, _SQL])
+    p = orch.investigate(incident)
+    assert p.action == "do_nothing"
+    assert p.forecast_range.q90 == incident.forecast.q90
+    assert p.notify[0].team == incident.service
+
+
+def test_final_invalide_repart_a_l_agent():
+    orch, incident = _orchestrator([{"final": {"action": "reboot"}}, _FINAL], steps=3)
+    assert orch.investigate(incident).action == "rollback"
+    assert any("invalide" in h for h in orch.history)

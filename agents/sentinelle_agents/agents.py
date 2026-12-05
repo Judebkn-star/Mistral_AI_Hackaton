@@ -8,9 +8,11 @@ import json
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+from pydantic import ValidationError
+
 from .config import Settings
 from .llm import LLM, LLMResult, parse_json
-from .schemas import CriticReply, Incident, JudgeRuling, Proposal
+from .schemas import CriticReply, ForecastRange, Incident, JudgeRuling, Notify, Proposal
 from .tools import ForecastTool, SqlTool, UnsafeSql
 from .tracing import NoopTracer
 
@@ -76,14 +78,35 @@ class Orchestrator:
         self.on_call(CallRecord("orchestrator", res))
         return parse_json(res.text)
 
+    def _final(self, reply: dict) -> Optional[Proposal]:
+        """L'objet final, ou None. Un final mal formé repart à l'agent au lieu de casser le run."""
+        if "final" not in reply:
+            return None
+        try:
+            return Proposal.model_validate(reply["final"])
+        except ValidationError as exc:
+            self.history.append(f"Ton objet final est invalide, corrige-le :\n{exc}")
+            return None
+
+    def _conclude(self, fallback: Proposal) -> Proposal:
+        """Plus d'étape : l'Orchestrateur doit conclure. Sinon, la proposition de repli part à l'humain."""
+        self.history.append(
+            f"Tu as utilisé tes {self.settings.max_tool_steps} étapes. Plus aucun outil. "
+            "Rends maintenant ton objet final avec les preuves déjà obtenues. "
+            "Si elles ne suffisent pas, choisis do_nothing et dis-le dans reasoning : l'humain tranchera."
+        )
+        return self._final(self._ask("\n\n".join(self.history))) or fallback
+
     def investigate(self, incident: Incident) -> Proposal:
         import time
 
         self.history = [f"Incident :\n{incident.model_dump_json(indent=2)}"]
         for _ in range(self.settings.max_tool_steps):
             reply = self._ask("\n\n".join(self.history))
-            if "final" in reply:
-                return Proposal.model_validate(reply["final"])
+            if (final := self._final(reply)) is not None:
+                return final
+            if "final" in reply:  # final invalide : l'erreur est dans l'historique
+                continue
             tool, tool_input = reply.get("tool"), reply.get("input")
             start = time.perf_counter()
             with self.tracer.span(f"tool:{tool}", input=tool_input, as_type="tool") as t:
@@ -106,7 +129,15 @@ class Orchestrator:
             shown = tool_input if isinstance(tool_input, str) else json.dumps(tool_input, ensure_ascii=False)
             self.on_tool(str(tool), shown, output, latency)
             self.history.append(f"Appel {tool} : {shown}\nRésultat :\n{output}")
-        raise RuntimeError("L'Orchestrateur n'a pas conclu dans la limite d'étapes.")
+        return self._conclude(
+            Proposal(
+                action="do_nothing",
+                forecast_range=ForecastRange(**incident.forecast.model_dump()),
+                notify=[Notify(team=incident.service, reason="Propriétaire du service touché")],
+                reasoning=f"Aucune conclusion après {self.settings.max_tool_steps} étapes d'enquête : "
+                "les preuves ne suffisent pas, l'humain tranche.",
+            )
+        )
 
     def revise(self, proposal: Proposal, critique: CriticReply) -> Proposal:
         self.history.append(
@@ -115,8 +146,10 @@ class Orchestrator:
         )
         for _ in range(self.settings.max_tool_steps):
             reply = self._ask("\n\n".join(self.history))
+            if (final := self._final(reply)) is not None:
+                return final
             if "final" in reply:
-                return Proposal.model_validate(reply["final"])
+                continue
             # Un outil pendant la révision : même traitement que dans investigate.
             tool, tool_input = reply.get("tool"), reply.get("input")
             try:
@@ -126,7 +159,7 @@ class Orchestrator:
             except Exception as exc:
                 output = f"Erreur : {exc}"
             self.history.append(f"Appel {tool} : {tool_input}\nRésultat :\n{output}")
-        raise RuntimeError("Révision sans conclusion.")
+        return self._conclude(proposal)  # sans conclusion, la proposition d'avant tient
 
 
 @dataclass
