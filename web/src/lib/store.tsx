@@ -1,0 +1,238 @@
+"use client";
+
+// État partagé de l'app. En direct, il lit le flux SSE du back (GET /api/stream, docs/CONTRATS.md §7).
+// Si le back ne répond pas, il bascule sur le moteur de démo hors ligne, et l'interface le dit.
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react";
+import { DemoEngine, METRICS, SERVICES } from "./demo";
+import type { AgentMessage, Decision, Health, Incident, Metric, PlanStep, Scenario, SentinelleEvent, SeriesPoint } from "./types";
+
+const KEEP = 72;
+
+export interface Investigation {
+  id: string;
+  incident: Incident;
+  plan: PlanStep[];
+  llmMode: string;
+  messages: AgentMessage[];
+  debates: { round: number; verdict: string; reason: string }[];
+  outcome: string | null;
+  decision: Decision | null;
+  status: "running" | "awaiting_approval" | "approved" | "rejected" | "resolved";
+  mobilePath: string | null;
+  actions: { to: string; text: string }[];
+  startedAt: number;
+  finishedAt: number | null;
+  costUsd: number;
+}
+
+interface State {
+  mode: "connecting" | "live" | "demo";
+  health: Health | null;
+  simNow: string | null;
+  series: Record<string, SeriesPoint[]>;
+  current: Investigation | null;
+  past: Investigation[];
+  injecting: string | null;
+}
+
+const initial: State = { mode: "connecting", health: null, simNow: null, series: {}, current: null, past: [], injecting: null };
+
+type ActionT =
+  | { type: "mode"; mode: State["mode"]; health?: Health | null }
+  | { type: "series"; series: Record<string, SeriesPoint[]> }
+  | { type: "event"; ev: SentinelleEvent };
+
+function patchCurrent(s: State, id: string | undefined, fn: (i: Investigation) => Investigation): State {
+  if (!s.current || (id && s.current.id !== id)) return s;
+  return { ...s, current: fn(s.current) };
+}
+
+function reducer(s: State, a: ActionT): State {
+  if (a.type === "mode") return { ...s, mode: a.mode, health: a.health ?? s.health };
+  if (a.type === "series") return { ...s, series: { ...s.series, ...a.series } };
+  const { type, data } = a.ev;
+  switch (type) {
+    case "tick": {
+      const series = { ...s.series };
+      for (const p of data.points as (SeriesPoint & { service: string; metric: Metric })[]) {
+        const k = `${p.service}:${p.metric}`;
+        const prev = series[k] ?? [];
+        if (prev.length && prev[prev.length - 1].ts === p.ts) continue;
+        series[k] = [...prev, { ts: p.ts, value: p.value, q10: p.q10, q50: p.q50, q90: p.q90, out: p.out }].slice(-KEEP);
+      }
+      return { ...s, series, simNow: data.sim_now };
+    }
+    case "injection":
+      return { ...s, injecting: data.scenario, current: s.current && s.current.status !== "resolved" ? s.current : null };
+    case "investigation_started":
+      return {
+        ...s,
+        injecting: null,
+        past: s.current ? [s.current, ...s.past] : s.past,
+        current: {
+          id: data.investigation_id,
+          incident: data.incident,
+          plan: data.plan,
+          llmMode: data.llm_mode,
+          messages: [],
+          debates: [],
+          outcome: null,
+          decision: null,
+          status: "running",
+          mobilePath: null,
+          actions: [],
+          startedAt: Date.now(),
+          finishedAt: null,
+          costUsd: 0,
+        },
+      };
+    case "plan_step":
+      return patchCurrent(s, data.investigation_id, (i) => ({
+        ...i,
+        plan: i.plan.map((p) => (p.step === data.step ? { ...p, status: data.status } : p)),
+      }));
+    case "agent_message":
+      return patchCurrent(s, data.investigation_id, (i) => ({
+        ...i,
+        messages: [...i.messages, data as AgentMessage],
+        costUsd: i.costUsd + (data.cost_usd ?? 0),
+      }));
+    case "debate":
+      return patchCurrent(s, data.investigation_id, (i) => ({ ...i, debates: [...i.debates, data as any] }));
+    case "decision":
+      return patchCurrent(s, data.investigation_id, (i) => ({ ...i, outcome: data.outcome, decision: data.decision, finishedAt: Date.now() }));
+    case "approval_requested":
+      return patchCurrent(s, data.investigation_id, (i) => ({ ...i, status: "awaiting_approval", mobilePath: data.mobile_path }));
+    case "approved":
+      return patchCurrent(s, data.investigation_id, (i) => ({
+        ...i,
+        status: data.answer === "yes" ? "approved" : "rejected",
+        plan: i.plan.map((p) => (p.step === 8 ? { ...p, status: "done" } : p)),
+      }));
+    case "action_executed":
+      return patchCurrent(s, data.investigation_id, (i) => ({ ...i, actions: data.messages ?? [] }));
+    case "resolved":
+      return patchCurrent(s, data.investigation_id, (i) => ({ ...i, status: "resolved" }));
+    case "reset":
+      return { ...s, current: null, injecting: null };
+    default:
+      return s;
+  }
+}
+
+interface Ctx extends State {
+  inject: (scenario: Scenario) => Promise<void>;
+  approve: (id: string, answer: "yes" | "no") => Promise<void>;
+  reset: () => Promise<void>;
+}
+
+const SentinelleCtx = createContext<Ctx | null>(null);
+
+async function fetchJson<T>(url: string, init?: RequestInit, timeoutMs = 2500): Promise<T> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, { ...init, signal: ctl.signal });
+    if (!r.ok) throw new Error(`${r.status}`);
+    return (await r.json()) as T;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+export function SentinelleProvider({ children }: { children: React.ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, initial);
+  const demo = useRef<DemoEngine | null>(null);
+
+  useEffect(() => {
+    let es: EventSource | null = null;
+    let unsub: (() => void) | null = null;
+    let cancelled = false;
+
+    const startDemo = () => {
+      const engine = new DemoEngine();
+      demo.current = engine;
+      dispatch({ type: "series", series: engine.history() });
+      unsub = engine.subscribe((ev) => dispatch({ type: "event", ev }));
+      engine.start();
+      dispatch({ type: "mode", mode: "demo", health: { db: "démo", llm: "règles (démo)", forecaster: "démo saisonnière", tracing: "off" } });
+    };
+
+    (async () => {
+      try {
+        const health = await fetchJson<Health>("/api/health", undefined, 1500);
+        if (cancelled) return;
+        // Un autre service peut occuper le port 8000 : on vérifie que la réponse vient bien du back de Sentinelle.
+        if (!health || typeof health.llm !== "string" || typeof health.forecaster !== "string" || typeof health.db !== "string") {
+          throw new Error("pas le back de Sentinelle");
+        }
+        dispatch({ type: "mode", mode: "live", health });
+        const loads = SERVICES.flatMap((s) =>
+          METRICS.map(async (m) => {
+            const r = await fetchJson<{ points: { ts: string; value: number }[]; forecast: { ts: string; q10: number; q50: number; q90: number }[] }>(
+              `/api/series?service=${s}&metric=${m}&hours=6`,
+            );
+            const f = new Map(r.forecast.map((p) => [p.ts, p]));
+            const pts = r.points.map((p) => {
+              const b = f.get(p.ts) ?? { q10: p.value, q50: p.value, q90: p.value };
+              return { ts: p.ts, value: p.value, q10: b.q10, q50: b.q50, q90: b.q90, out: p.value > b.q90 || p.value < b.q10 };
+            });
+            return [`${s}:${m}`, pts] as const;
+          }),
+        );
+        const settled = await Promise.allSettled(loads);
+        if (cancelled) return;
+        dispatch({ type: "series", series: Object.fromEntries(settled.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []))) });
+        es = new EventSource("/api/stream");
+        es.onmessage = (m) => {
+          try {
+            dispatch({ type: "event", ev: JSON.parse(m.data) });
+          } catch {
+            /* ligne illisible : ignorée */
+          }
+        };
+      } catch {
+        if (!cancelled) startDemo();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      es?.close();
+      unsub?.();
+      demo.current?.stop();
+    };
+  }, []);
+
+  const inject = useCallback(
+    async (scenario: Scenario) => {
+      if (state.mode === "demo") return demo.current?.inject(scenario);
+      await fetchJson("/api/demo/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario }) });
+    },
+    [state.mode],
+  );
+  const approve = useCallback(
+    async (id: string, answer: "yes" | "no") => {
+      if (state.mode === "demo") return demo.current?.approve(id, answer);
+      await fetchJson(`/api/investigations/${id}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answer }),
+      });
+    },
+    [state.mode],
+  );
+  const reset = useCallback(async () => {
+    if (state.mode === "demo") return demo.current?.reset();
+    await fetchJson("/api/demo/reset", { method: "POST" });
+  }, [state.mode]);
+
+  const value = useMemo(() => ({ ...state, inject, approve, reset }), [state, inject, approve, reset]);
+  return <SentinelleCtx.Provider value={value}>{children}</SentinelleCtx.Provider>;
+}
+
+export function useSentinelle(): Ctx {
+  const c = useContext(SentinelleCtx);
+  if (!c) throw new Error("useSentinelle hors de SentinelleProvider");
+  return c;
+}
