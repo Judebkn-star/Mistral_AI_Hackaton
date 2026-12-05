@@ -217,9 +217,6 @@ class Engine:
         for inc in incidents or []:
             if inc.service in self.active_incidents:
                 continue
-            owner = self._freeze.get(inc.service, (None, None))[1]
-            if owner in self.active_incidents:
-                continue  # a downstream symptom of an open incident, not a new incident
             await self._new_incident(inc)
 
     async def _new_incident(self, inc: Incident) -> None:
