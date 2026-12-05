@@ -1,0 +1,35 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}
+body{width:1280px;height:720px;overflow:hidden;background:#141416;color:#f6f5ee;font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;
+  background-image:linear-gradient(to right,#2c2c30 1px,transparent 1px);background-size:25% 100%;position:relative}
+.stripe{display:flex;height:10px}.stripe i{flex:1}.stripe i:nth-child(1){background:#ffd800}.stripe i:nth-child(2){background:#ffaf00}.stripe i:nth-child(3){background:#ff8205}.stripe i:nth-child(4){background:#fa500f}.stripe i:nth-child(5){background:#e10500}
+.wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 160px}
+.eyebrow{font-family:Menlo,monospace;font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:#ff8205;animation:in .5s steps(5) both}
+h1{margin-top:18px;font-weight:500;font-size:84px;line-height:1.02;letter-spacing:-.02em;animation:in .7s steps(7) .25s both}
+h1 em{font-style:normal;color:#ff8205}
+.sub{margin-top:22px;font-size:26px;color:#9a9a94;animation:in .6s steps(6) .7s both}
+@keyframes in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.b{position:absolute;bottom:0;animation:rise .8s steps(6) both}
+@keyframes rise{from{transform:translateY(110%)}to{transform:none}}
+.d{position:absolute;width:72px;height:72px;background:#ff3326;transform:rotate(45deg);right:60px;bottom:170px;animation:bob 1.2s steps(3) infinite alternate}
+@keyframes bob{to{transform:rotate(45deg) translate(-10px,-10px)}}
+.logo{width:96px;height:96px;border-radius:14px;background:#fa500f;margin-bottom:26px;animation:in .5s steps(5) both}
+</style></head><body>
+<div class="stripe"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="b" style="left:0;width:120px;height:240px;background:linear-gradient(#ffa200 50%,#ff3326 50%)"></div>
+<div class="b" style="left:120px;width:60px;height:60px;background:#ffa200;animation-delay:.2s"></div>
+<div class="b" style="right:0;width:240px;height:120px;background:linear-gradient(to right,#ff3326 50%,#ffa200 50%);animation-delay:.1s"></div>
+<div class="d"></div>
+<div class="wrap">
+  <svg id="logo" class="logo" viewBox="0 0 32 32" style="display:none"><rect width="32" height="32" rx="8" fill="#fa500f"/><path d="M28.6 9.3H12.3a4.45 4.45 0 0 0 0 8.9h4.3M15.5 13.75h4.3a4.33 4.33 0 0 1 0 8.65H3.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+  <p class="eyebrow" id="e"></p><h1 id="t"></h1><p class="sub" id="s"></p>
+</div>
+<script>
+const q=new URLSearchParams(location.search);
+document.getElementById("e").textContent=q.get("e")||"";
+document.getElementById("t").innerHTML=q.get("t")||"";
+document.getElementById("s").textContent=q.get("s")||"";
+if(q.get("logo"))document.getElementById("logo").style.display="block";
+</script>
+</body></html>
