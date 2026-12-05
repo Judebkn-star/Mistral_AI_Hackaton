@@ -95,7 +95,8 @@ async def run_investigation(incident: Incident, ctx: InvestigationContext) -> In
     tracer = get_tracer(s)
     trace = tracer.start_trace(f"investigation {inv_id}", input={"incident": incident.model_dump(mode="json")},
                                metadata={"llm_mode": mode})
-    tools = Toolbox(ctx.ro_store, ctx.forecaster, s, ctx.sim_now, incident, queries=ctx.queries)
+    tools = Toolbox(ctx.ro_store, ctx.forecaster, s, ctx.sim_now, incident, queries=ctx.queries,
+                     context_store=ctx.store)
     llm = (LLMClient(s, ctx.llm_client) if (mode == "mistral" or ctx.llm_client is not None) else None)
     if ctx.llm_client is not None:
         mode = "mistral"
