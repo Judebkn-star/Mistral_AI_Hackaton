@@ -79,9 +79,9 @@ Vue `sentinelle.metrics_5m` (ts, service, metric, value), toutes les 5 minutes, 
 
 ## Vraie télémétrie de la track 2
 
-Source (lecture seule) : `otel_v2.otel_traces_1m` sur le serveur public `demo` (`sql-clickhouse.clickhouse.com`, utilisateur `demo`, sans mot de passe). Colonnes lues par `sql/02_load_real.py` : `Timestamp`, `ServiceName`, `count` (requêtes par minute), `StatusCode` (`'Error'` pour une erreur), `avg__Duration` (état d'agrégat, lu avec `avgMerge`) et `max__Duration` (durées en nanosecondes). Pas de version, d'hôte, d'endpoint ni de p95. 16 services, du 2026-10-22 02:30 au 2026-10-24 02:30. Colonnes déduites du script de chargement, non relues sur le serveur.
+Source (lecture seule) : `otel_v2.otel_traces_1m` sur le serveur public `demo` (`sql-clickhouse.clickhouse.com`, utilisateur `demo`, sans mot de passe). Colonnes lues par `sql/02_load_real.py` : `Timestamp`, `ServiceName`, `count` (requêtes par minute), `StatusCode` (`'Error'` pour une erreur), `avg__Duration` (état d'agrégat, lu avec `avgMerge`) et `max__Duration` (durées en nanosecondes). Pas de version, d'hôte, d'endpoint ni de p95. 16 services, du 2026-10-22 02:30 au 2026-10-24 02:30. Colonnes déduites du script de chargement, non relues sur le serveur. Attention : la copie commence 2 h plus tôt que la source lue par `sql/chiffres_reels.py` (00:30 contre 02:30), probablement un décalage de fuseau horaire au chargement. À vérifier avant d'utiliser `otel_real_5m` pour une plage horaire précise.
 
-Copie chez nous, au pas de 5 minutes : `sentinelle.otel_real_5m` (créée par `sql/02_load_real.py`, environ 11 000 lignes).
+Copie chez nous, au pas de 5 minutes : `sentinelle.otel_real_5m` (créée par `sql/02_load_real.py`, 9 360 lignes mesurées le 5 décembre 2026, du 2026-10-22 00:30 au 2026-10-24 00:30 dans la copie).
 
 | Colonne | Type |
 |---|---|
