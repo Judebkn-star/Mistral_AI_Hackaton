@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import AppBar from "@/components/app/AppBar";
 import LiveChart from "@/components/app/LiveChart";
+import ServiceMap from "@/components/three/ServiceMapLazy";
 import { DecisionCard, Feed, PlanStepper } from "@/components/app/Investigation";
 import { useSentinelle } from "@/lib/store";
 import { METRIC_LABEL, SCENARIOS, fmtValue, type Metric } from "@/lib/types";
@@ -38,6 +39,7 @@ export default function SallePage() {
       <AppBar />
       <main className="mx-auto grid max-w-[1500px] gap-5 px-5 py-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
+          <ServiceMap status={status} selected={service} onSelect={setService} />
           {/* Services */}
           <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {SERVICES.map((sv) => {

@@ -5,6 +5,8 @@ import { motion } from "motion/react";
 import AppBar from "@/components/app/AppBar";
 import CountUp from "@/components/CountUp";
 import Reveal from "@/components/Reveal";
+import Tilt from "@/components/Tilt";
+import AlertBars from "@/components/three/AlertBarsLazy";
 import { useSentinelle } from "@/lib/store";
 import { ACTION_LABEL } from "@/lib/types";
 
@@ -59,15 +61,21 @@ export default function TableauPage() {
         <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {nums.map((n, i) => (
             <Reveal key={n.key} delay={i * 0.08}>
-              <motion.div whileHover={{ y: -4 }} className="card flex h-full flex-col gap-2 p-5">
+              <Tilt className="card flex flex-col gap-2 p-5">
                 <span className="font-mono text-[11px] font-bold text-accent">CHIFFRE {i + 1}</span>
                 <span className="font-serif text-[44px] leading-none tracking-tight">{n.value}</span>
                 <span className="text-[14px] font-semibold">{n.label}</span>
                 <span className="text-[13px] leading-relaxed text-muted">{n.detail}</span>
-              </motion.div>
+              </Tilt>
             </Reveal>
           ))}
         </section>
+
+        <Reveal delay={0.05}>
+          <div className="mt-8">
+            <AlertBars />
+          </div>
+        </Reveal>
 
         <Reveal delay={0.1}>
           <section className="card mt-8 overflow-hidden">
