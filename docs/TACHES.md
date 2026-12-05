@@ -107,7 +107,7 @@ Issue : [#3](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/3). À 4
 Issue : [#4](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/4).
 
 - [ ] `13h00` Créer l'app React avec 2 vues : le tableau de bord et la salle de contrôle.
-- [ ] `13h00` Poser le look « salle de contrôle de nuit » : bleu nuit, or, rouge pour les pannes.
+- [ ] `13h00` Poser le look clair inspiré d'incident.io (accent unique, rouge pour les pannes), avec un mode sombre.
 - [ ] `13h45` Salle de contrôle : la courbe en direct, dans la fourchette de Timestral.
 - [ ] `13h45` Salle de contrôle : le plan de l'Orchestrateur (chaque étape et son acteur) et les messages des agents en direct.
 - [ ] `13h45` Le bouton de démo à 3 pannes.
