@@ -36,8 +36,10 @@ export default function TableauPage() {
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((r: { numbers?: Num[] }) => {
         if (r.numbers?.length) {
-          setNums(r.numbers);
-          setSource("GET /api/results");
+          // Un chiffre vide ("—") ou mal formaté (un dict Python brut) garde la valeur de RESULTATS.md à la même place.
+          const clean = (n: Num) => !!n.value && n.value !== "—" && !/^[{[]/.test(n.value);
+          setNums(r.numbers.map((n, i) => (clean(n) || !FALLBACK[i] ? n : { ...n, value: FALLBACK[i].value })));
+          setSource("GET /api/results, complété par docs/RESULTATS.md");
         }
       })
       .catch(() => {});
