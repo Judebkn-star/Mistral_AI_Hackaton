@@ -1,4 +1,4 @@
-// Miroir de backend/sentinelle/models.py (branche claude/sentinelle-app, docs/CONTRATS.md §7).
+// Miroir de backend/sentinelle/models.py (docs/CONTRATS.md §7).
 export type Metric = "rps" | "p95_ms" | "error_rate";
 export type Action = "rollback" | "scale_up" | "do_nothing";
 export type AgentName = "orchestrator" | "critic" | "judge" | "human" | "system";

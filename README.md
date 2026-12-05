@@ -54,13 +54,14 @@ cd backend && ../.venv/bin/python -m sentinelle.db.seed --days 4 && cd ..
 cd backend && HF_HUB_DISABLE_XET=1 ../.venv/bin/python -m uvicorn sentinelle.api.main:app --host 0.0.0.0 --port 8000
 ```
 
-- **Interface salle de contrôle (`frontend/`)** : **http://localhost:8000** (`/` salle de contrôle, `/tableau` tableau de bord, `/m/<id>` validation mobile).
-- **Front web Next.js (`web/`, landing + salle + tableau)**, dans un second terminal :
+- **Front principal Next.js (`web/`)** — landing avec scène pixel Mistral & briefing vocal ElevenLabs, salle de contrôle (`/salle`), tableau de bord (`/tableau`), validation téléphone (`/m/<id>`) :
 
 ```bash
 npm --prefix web install
-npm --prefix web run dev   # http://localhost:3000 (lit SENTINELLE_API, défaut http://localhost:8000 ; voir web/README.md)
+npm --prefix web run dev   # http://localhost:3000 (redirige /api/* vers http://localhost:8000 ; voir web/README.md)
 ```
+
+- **Interface compacte embarquée (`frontend/`)** — servie directement par FastAPI sur **http://localhost:8000** (`/` salle de contrôle, `/tableau`, `/m/<id>`).
 
 ### 4. Tunnel téléphone (QR code)
 
@@ -135,7 +136,7 @@ Les chiffres affichés dans `/tableau` (`GET /api/results`) proviennent de [docs
 
 - **Accès SQL lecture seule** : les agents ne lisent que `requests_5m`, `metrics_5m`, `events`, `forecasts`, `anomalies` (jamais `*_history` ni `sentinelle_admin`), avec `LIMIT 200` et timeout 5 s.
 - **Masquage PII** : IP, e-mails, clés et identifiants sont masqués avant envoi au LLM et à Langfuse.
-- **Tests automatisés (hors ligne)** :
+- **Tests automatisés (32 tests verts, hors ligne)** :
 
 ```bash
 cd backend && TIMESTRAL_ENABLED=false ../.venv/bin/pytest -q
