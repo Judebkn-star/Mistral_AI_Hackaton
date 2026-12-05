@@ -61,10 +61,10 @@ const DOTS = Array.from({ length: 70 }, (_, i) => ({
   d: r2(3 + rand(i + 300) * 4),
 }));
 const LABELS = [
-  { x: 46, y: 13, text: "Déploiement payment v2.3", show: [1, 2, 3, 4, 5] },
-  { x: 16, y: 88, text: "Pool Redis 50 → 5", show: [0, 1] },
-  { x: 40, y: 92, text: "Trafic ×3 sans événement", show: [0, 1, 2] },
-  { x: 60, y: 6, text: "Base de données saine", show: [2, 3] },
+  { x: 46, y: 13, text: "Deploy payment v2.3", show: [1, 2, 3, 4, 5] },
+  { x: 16, y: 88, text: "Redis pool 50 → 5", show: [0, 1] },
+  { x: 40, y: 92, text: "Traffic ×3, no event", show: [0, 1, 2] },
+  { x: 60, y: 6, text: "Database healthy", show: [2, 3] },
 ];
 
 function Network({ phase }: { phase: number }) {
@@ -120,7 +120,7 @@ function ControlWindow({ phase }: { phase: number }) {
         <i className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
         <i className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
         <i className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-        <span className="ml-3 text-[12px] text-muted">Sentinelle · salle de contrôle</span>
+        <span className="ml-3 text-[12px] text-muted">Sentinelle · control room</span>
       </div>
       <div className="p-4">
         <div className="flex items-center justify-between">
@@ -133,12 +133,12 @@ function ControlWindow({ phase }: { phase: number }) {
                 exit={{ opacity: 0 }}
                 className="rounded-full bg-red-soft px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-red"
               >
-                Hors fourchette · 23 %
+                Outside band · 23%
               </motion.span>
             )}
           </AnimatePresence>
         </div>
-        <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-auto w-full" aria-label="Erreurs de payment et fourchette Timestral">
+        <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-auto w-full" aria-label="Payment errors and the Timestral band">
           {[40, 85, 130].map((y) => (
             <line key={y} x1={0} x2={W} y1={y} y2={y} stroke="var(--line)" />
           ))}
@@ -167,9 +167,9 @@ function ControlWindow({ phase }: { phase: number }) {
           )}
         </svg>
         <div className="mt-2 flex gap-4 text-[11px] text-muted">
-          <span className="flex items-center gap-1.5"><i className="h-2 w-3.5 rounded-sm bg-[var(--band)]" />Fourchette Timestral</span>
-          <span className="flex items-center gap-1.5"><i className="h-0.5 w-3.5 bg-ink" />Mesuré</span>
-          <span className="flex items-center gap-1.5"><i className="h-0.5 w-3.5 bg-red" />Hors fourchette</span>
+          <span className="flex items-center gap-1.5"><i className="h-2 w-3.5 rounded-sm bg-[var(--band)]" />Timestral band</span>
+          <span className="flex items-center gap-1.5"><i className="h-0.5 w-3.5 bg-ink" />Measured</span>
+          <span className="flex items-center gap-1.5"><i className="h-0.5 w-3.5 bg-red" />Outside the band</span>
         </div>
       </div>
     </motion.div>
@@ -179,9 +179,9 @@ function ControlWindow({ phase }: { phase: number }) {
 /* ---------- Terminal de l'Orchestrateur ---------- */
 
 const LINES = [
-  { b: "Pourquoi.", t: " 35 % d'erreurs sur v2.3, 0,4 % sur v2.2, même endpoint /charge." },
-  { b: "Écarté.", t: " Base saine, trafic normal, aucun autre changement en 90 min." },
-  { b: "Proposition.", t: " Retour arrière vers v2.2. Sans action : 1 900 à 2 600 paiements en échec par heure." },
+  { b: "Why.", t: " 35% errors on v2.3, 0.4% on v2.2, same /charge endpoint." },
+  { b: "Ruled out.", t: " Database healthy, normal traffic, no other change in 90 min." },
+  { b: "Proposal.", t: " Roll back to v2.2. With no action: 1,900 to 2,600 failed payments per hour." },
 ];
 
 function Typed({ text, active }: { text: string; active: boolean }) {
@@ -212,10 +212,10 @@ function Terminal({ phase }: { phase: number }) {
         <i className="h-2 w-2 rounded-full bg-[#ff5f57]" />
         <i className="h-2 w-2 rounded-full bg-[#febc2e]" />
         <i className="h-2 w-2 rounded-full bg-[#28c840]" />
-        <span className="ml-2">orchestrateur · mistral-large-4</span>
+        <span className="ml-2">orchestrator · mistral-large-4</span>
       </div>
       <div className="min-h-[150px] space-y-2.5">
-        {phase < 2 && <p className="text-term-muted">En attente d'une anomalie…</p>}
+        {phase < 2 && <p className="text-term-muted">Waiting for an anomaly…</p>}
         {LINES.slice(0, shown).map((l, i) => (
           <p key={i}>
             <b className="text-white">{l.b}</b>
@@ -226,7 +226,7 @@ function Terminal({ phase }: { phase: number }) {
         ))}
         {phase >= 2 && phase < 4 && <motion.span className="inline-block h-3.5 w-2 bg-accent" animate={{ opacity: [1, 0, 1] }} transition={{ duration: 0.9, repeat: Infinity }} />}
       </div>
-      <p className="mt-3 border-t border-white/10 pt-2 text-[10.5px] text-term-muted">2,4 s · 0,0041 $ · masquage IP et e-mails actif</p>
+      <p className="mt-3 border-t border-white/10 pt-2 text-[10.5px] text-term-muted">2.4 s · $0.0041 · IP and e-mail masking on</p>
     </motion.div>
   );
 }
@@ -253,13 +253,13 @@ function Phone({ phase }: { phase: number }) {
           {!ask ? (
             <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pt-16 text-center text-[12px] text-muted">
               <div className="mx-auto mb-3 h-10 w-10 rounded-full border-2 border-line border-t-accent animate-spin" />
-              Les agents enquêtent…
+              Agents are investigating…
             </motion.div>
           ) : (
             <motion.div key="ask" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-accent">Décision à valider</span>
-              <p className="font-serif text-[21px] leading-tight">Retour arrière de payment v2.3 vers v2.2</p>
-              <p className="text-[11px] text-muted">Orchestrateur et Critique d'accord. 1 900 à 2 600 paiements par heure en jeu.</p>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-accent">Decision to approve</span>
+              <p className="font-serif text-[21px] leading-tight">Roll back payment from v2.3 to v2.2</p>
+              <p className="text-[11px] text-muted">Orchestrator and Critic agree. 1,900 to 2,600 payments per hour at stake.</p>
               <div className="relative mt-1">
                 {!done && (
                   <motion.span
@@ -272,7 +272,7 @@ function Phone({ phase }: { phase: number }) {
                   animate={done ? { scale: [1, 0.94, 1] } : {}}
                   className={`relative rounded-xl py-3 text-center text-[14px] font-semibold ${done ? "bg-green text-white" : "bg-accent text-accent-ink"}`}
                 >
-                  {done ? "Validé ✓" : "Oui, je valide"}
+                  {done ? "Approved ✓" : "Yes, approve"}
                 </motion.div>
               </div>
             </motion.div>
@@ -298,9 +298,9 @@ function CriticToast({ phase }: { phase: number }) {
           <span className="chip-critic grid h-8 w-8 flex-none place-items-center rounded-[9px] text-[13px] font-bold">C</span>
           <div className="text-[12.5px]">
             <p className="font-semibold">
-              Critique <span className="ml-1 text-[10.5px] font-bold uppercase tracking-wider text-green">d'accord</span>
+              Critic <span className="ml-1 text-[10.5px] font-bold uppercase tracking-wider text-green">agrees</span>
             </p>
-            <p className="text-muted">Les chiffres concordent. Aucune autre cause dans les événements.</p>
+            <p className="text-muted">The numbers match. No other cause in the events.</p>
           </div>
         </motion.div>
       )}
@@ -312,7 +312,7 @@ function CriticToast({ phase }: { phase: number }) {
           className="absolute bottom-[7%] right-[6%] rounded-full border border-line bg-panel px-4 py-2 text-[12.5px] font-medium shadow-card"
         >
           <span className="mr-2 inline-block h-2 w-2 rounded-full bg-green" />
-          Action lancée dans le bac à sable · équipe paiement prévenue
+          Action started in the sandbox · payments team notified
         </motion.div>
       )}
     </AnimatePresence>

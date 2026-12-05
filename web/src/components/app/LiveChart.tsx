@@ -8,7 +8,7 @@ import { fmtValue, type Metric, type SeriesPoint } from "@/lib/types";
 // mais une légende de lecture sous la courbe. Survol : réticule et infobulle.
 const H = 280;
 const P = { l: 58, r: 16, t: 16, b: 28 };
-const hhmm = (ts: string) => new Date(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+const hhmm = (ts: string) => new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
 export default function LiveChart({ points, metric }: { points: SeriesPoint[]; metric: Metric }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -25,7 +25,7 @@ export default function LiveChart({ points, metric }: { points: SeriesPoint[]; m
   if (points.length < 2) {
     return (
       <div ref={wrap} className="grid h-[280px] place-items-center text-muted">
-        En attente des données…
+        Waiting for data…
       </div>
     );
   }
@@ -61,7 +61,7 @@ export default function LiveChart({ points, metric }: { points: SeriesPoint[]; m
         height={H}
         className="block touch-none"
         role="img"
-        aria-label={`Mesure ${metric} et fourchette prévue par Timestral`}
+        aria-label={`${metric} reading and the Timestral forecast band`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >
@@ -114,19 +114,19 @@ export default function LiveChart({ points, metric }: { points: SeriesPoint[]; m
           className="pointer-events-none absolute top-2 z-10 w-[190px] rounded-xl border border-line bg-panel p-3 text-[12px] shadow-card"
           style={{ left: Math.min(Math.max(x(hover) / w, 0), 1) * 100 + "%", transform: `translateX(${x(hover) > w * 0.65 ? "-108%" : "8%"})` }}
         >
-          <p className="font-mono text-muted">{hhmm(hp.ts)} (simulé)</p>
+          <p className="font-mono text-muted">{hhmm(hp.ts)} (simulated)</p>
           <p className="mt-1 text-[16px] font-semibold tabular-nums">{fmtValue(metric, hp.value)}</p>
           <p className="text-muted">
-            Fourchette {fmtValue(metric, hp.q10)} à {fmtValue(metric, hp.q90)}
+            Band {fmtValue(metric, hp.q10)} to {fmtValue(metric, hp.q90)}
           </p>
-          {hp.out && <p className="mt-1 font-semibold text-red">▲ Hors fourchette</p>}
+          {hp.out && <p className="mt-1 font-semibold text-red">▲ Outside the band</p>}
         </div>
       )}
       <div className="mt-2 flex flex-wrap gap-5 pl-[58px] text-[12px] text-muted">
-        <span className="flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-sm bg-[var(--band)]" />Fourchette Timestral (q10 à q90)</span>
-        <span className="flex items-center gap-1.5"><i className="h-0 w-4 border-t border-dashed border-muted" />Médiane prévue</span>
-        <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-ink" />Mesuré</span>
-        <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-red" />Hors fourchette</span>
+        <span className="flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-sm bg-[var(--band)]" />Timestral band (q10 to q90)</span>
+        <span className="flex items-center gap-1.5"><i className="h-0 w-4 border-t border-dashed border-muted" />Forecast median</span>
+        <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-ink" />Measured</span>
+        <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-red" />Outside the band</span>
       </div>
     </div>
   );

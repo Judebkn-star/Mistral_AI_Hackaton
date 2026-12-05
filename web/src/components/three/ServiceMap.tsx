@@ -159,7 +159,7 @@ export default function ServiceMap({ status, selected, onSelect }: { status: Sta
           </button>
         ))}
       </div>
-      <p className="pointer-events-none absolute left-4 top-3 text-[12px] font-medium text-white/55">Flux entre services · un clic ouvre la courbe</p>
+      <p className="pointer-events-none absolute left-4 top-3 text-[12px] font-medium text-white/55">Flows between services · click one to open its curve</p>
     </div>
   );
 }
