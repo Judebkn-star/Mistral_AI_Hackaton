@@ -86,6 +86,39 @@ _FORBIDDEN = re.compile(
     re.I,
 )
 _TABLE_REF = re.compile(r"\b(?:from|join)\s+([`\"\w.]+)", re.I)
+_CLAUSE_END = re.compile(r"\b(where|prewhere|group|order|limit|having|union|join|left|right|inner|full|cross|array|"
+                         r"on|using|settings|format|final|sample)\b", re.I)
+
+
+def _from_list_refs(bare: str) -> list[str]:
+    """Tables after a comma in a FROM list (FROM a, b): _TABLE_REF only sees the first one."""
+    refs: list[str] = []
+    for m in re.finditer(r"\bfrom\b", bare, re.I):
+        i, depth, cur, items = m.end(), 0, "", []
+        while i < len(bare):
+            ch = bare[i]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+            if depth == 0:
+                if ch == ",":
+                    items.append(cur)
+                    cur = ""
+                    i += 1
+                    continue
+                if _CLAUSE_END.match(bare, i) and (i == 0 or not (bare[i - 1].isalnum() or bare[i - 1] == "_")):
+                    break
+            cur += ch
+            i += 1
+        items.append(cur)
+        for it in items[1:]:  # the first item is already in _TABLE_REF
+            it = it.strip()
+            if it and not it.startswith("("):
+                refs.append(it.split()[0])
+    return refs
 
 
 def guard_sql(sql: str, max_limit: int = 200) -> str:
@@ -104,7 +137,7 @@ def guard_sql(sql: str, max_limit: int = 200) -> str:
     if m:
         raise StoreError(f"Mot-clé interdit : {m.group(1)}")
     ctes = {c.lower() for c in re.findall(r"\b(\w+)\s+as\s*\(", bare, re.I)}
-    refs = _TABLE_REF.findall(bare)
+    refs = _TABLE_REF.findall(bare) + _from_list_refs(bare)
     if not refs:
         raise StoreError("Aucune table lue.")
     for ref in refs:

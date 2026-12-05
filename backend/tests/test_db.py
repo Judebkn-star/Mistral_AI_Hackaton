@@ -133,7 +133,10 @@ def test_ro_guard(env):
                 "SELECT * FROM sentinelle_admin.injections",
                 "SELECT * FROM system.tables",
                 "SELECT * FROM events; DROP TABLE events",
-                "SELECT * FROM sentinelle.events e JOIN sentinelle.events_history h ON 1"]:
+                "SELECT * FROM sentinelle.events e JOIN sentinelle.events_history h ON 1",
+                "SELECT * FROM requests_5m, sentinelle_admin.injections",
+                "SELECT * FROM requests_5m r,sentinelle_admin.injections i WHERE 1",
+                "SELECT * FROM requests_5m AS r, (SELECT 1) x, sentinelle.requests_5m_history"]:
         with pytest.raises(StoreError):
             ro.query(bad)
     with pytest.raises(StoreError):
