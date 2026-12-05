@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+sse-starlette
+pydantic
+pydantic-settings
+python-dotenv
+httpx
+clickhouse-connect
+chdb
+mistralai
+langfuse
+numpy
+pandas
+qrcode[pil]
+pytest
+# Timestral (vraies prévisions) : pip install git+https://github.com/mistralai/timestral.git  (torch >= 2.4)
