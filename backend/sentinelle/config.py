@@ -17,11 +17,12 @@ class Settings(BaseSettings):
     mistral_api_key: str | None = None
     mistral_model_large: str = "mistral-large-4"
     mistral_model_small: str = "mistral-small-latest"
-    # USD per million tokens. Unknown until the Python owner checks them: None -> cost shown as "—".
-    price_large_in: float | None = None
-    price_large_out: float | None = None
-    price_small_in: float | None = None
-    price_small_out: float | None = None
+    # USD per million tokens (standard tier). Large 4: $1.36 in / $4.18 out per several sources on
+    # 5 Dec 2026; Small: estimate. Confirm on https://mistral.ai/pricing/api/ and override in .env.
+    price_large_in: float | None = 1.36
+    price_large_out: float | None = 4.18
+    price_small_in: float | None = 0.10
+    price_small_out: float | None = 0.30
 
     # ClickHouse (no host -> embedded chDB in .data/chdb, same SQL dialect)
     clickhouse_host: str | None = None
