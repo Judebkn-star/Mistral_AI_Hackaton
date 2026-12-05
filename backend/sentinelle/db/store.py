@@ -206,7 +206,7 @@ class ClickHouseStore:
         self._lock = threading.Lock()
         self._client = clickhouse_connect.get_client(
             host=s.clickhouse_host, port=s.clickhouse_port, username=user, password=pwd,
-            secure=True, database=s.clickhouse_database, settings=settings)
+            secure=True, database="default", settings=settings)
 
     def query(self, sql: str, params: dict | None = None) -> list[dict]:
         sql = format_sql(sql, params)

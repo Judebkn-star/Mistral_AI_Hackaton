@@ -17,7 +17,7 @@ export function Badges() {
   const { state } = useStore();
   const h = state.health;
   const items: { live: boolean; label: string; val: string }[] = h ? [
-    { live: /cloud/i.test(h.db) && !/chdb/i.test(h.db), label: "Base", val: /chdb/i.test(h.db) ? "chDB" : h.db === "clickhouse" ? "ClickHouse Cloud" : h.db },
+    { live: /clickhouse|cloud/i.test(h.db) && !/chdb/i.test(h.db), label: "Base", val: /chdb/i.test(h.db) ? "chDB" : h.db === "clickhouse" ? "ClickHouse Cloud" : h.db },
     { live: !/mock/i.test(h.forecaster), label: "Prévision", val: h.forecaster },
     { live: /mistral/i.test(h.llm), label: "Agents", val: /mistral/i.test(h.llm) ? "Mistral" : "règles" },
     { live: /langfuse/i.test(h.tracing) || h.tracing === "on", label: "Traces", val: h.tracing === "off" ? "Langfuse off" : "Langfuse" },

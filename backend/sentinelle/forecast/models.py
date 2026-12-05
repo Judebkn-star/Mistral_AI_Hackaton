@@ -102,6 +102,23 @@ class TimestralForecaster:
         return out
 
 
+def _load_with_timeout(model_id: str, timeout: float) -> TimestralForecaster:
+    import threading
+    box: dict = {}
+
+    def run():
+        try:
+            box["f"] = TimestralForecaster(model_id)
+        except BaseException as e:  # noqa: BLE001
+            box["e"] = e
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    th.join(timeout)
+    if "f" in box:
+        return box["f"]
+    raise box.get("e") or TimeoutError(f"model load > {timeout}s (download blocked?)")
+
+
 _forecaster: Forecaster | None = None
 
 
@@ -119,7 +136,7 @@ def get_forecaster(force_reload: bool = False) -> Forecaster:
         try:
             import timestral  # noqa: F401
             t0 = time.time()
-            f = TimestralForecaster(s.timestral_model)
+            f = _load_with_timeout(s.timestral_model, 40.0)
             log.info("Timestral %s loaded in %.1fs", s.timestral_model, time.time() - t0)
         except Exception as e:  # ImportError, download failure, OOM ...
             log.warning("Timestral unavailable (%s: %s) -> mock-seasonal", type(e).__name__, e)

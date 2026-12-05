@@ -150,9 +150,9 @@ async def run_investigation(incident: Incident, ctx: InvestigationContext) -> In
         await ctx.emit(Event(type="decision", ts=now_wall(), data={
             "investigation_id": inv_id, "outcome": outcome, "decision": final.model_dump(mode="json")}))
         await env.set_step(8, "running")
+        await env.say("system", 8, "approval", "En attente de validation humaine sur le téléphone.")
         await ctx.emit(Event(type="approval_requested", ts=now_wall(), data={
             "investigation_id": inv_id, "mobile_path": f"/m/{inv_id}"}))
-        await env.say("system", 8, "approval", "En attente de validation humaine sur le téléphone.")
 
         summary.status, summary.outcome, summary.decision = "awaiting_approval", outcome, final  # type: ignore[assignment]
     except Exception as e:
