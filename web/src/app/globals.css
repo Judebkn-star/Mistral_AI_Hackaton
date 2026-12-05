@@ -11,8 +11,10 @@
   --panel: #ffffff;
   --panel-2: #f5f0e9;
   --line: #ece5db;
-  --ink: #1d1a16;
-  --muted: #7a7168;
+  --ink: #111110;
+  --muted: #66605a;
+  --inv: #0f0e0d;
+  --inv-ink: #f5f2ec;
   --accent: #f25533;
   --accent-ink: #ffffff;
   --accent-soft: rgba(242, 85, 51, 0.12);
@@ -26,8 +28,8 @@
   --term: #1c1b29;
   --term-ink: #e9e7f2;
   --term-muted: #9894ad;
-  --stage-from: #fde7da;
-  --stage-to: #f4683f;
+  --stage-from: #1c1a18;
+  --stage-to: #2d2925;
   --shadow: 0 1px 2px rgba(40, 25, 10, 0.05), 0 12px 32px rgba(40, 25, 10, 0.07);
   color-scheme: light;
 }
@@ -40,6 +42,8 @@
   --line: #35302a;
   --ink: #f3eee8;
   --muted: #a39a90;
+  --inv: #f3eee8;
+  --inv-ink: #12100e;
   --accent: #ff6a45;
   --accent-ink: #1a0d08;
   --accent-soft: rgba(255, 106, 69, 0.16);
@@ -53,8 +57,8 @@
   --term: #0d0c15;
   --term-ink: #e9e7f2;
   --term-muted: #8e8aa3;
-  --stage-from: #2a1a14;
-  --stage-to: #8a2e17;
+  --stage-from: #0a0908;
+  --stage-to: #1b1612;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
@@ -66,6 +70,8 @@
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-inv: var(--inv);
+  --color-inv-ink: var(--inv-ink);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
@@ -78,9 +84,9 @@
   --color-term: var(--term);
   --color-term-ink: var(--term-ink);
   --color-term-muted: var(--term-muted);
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: var(--font-serif-display), Georgia, serif;
+  --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", system-ui, sans-serif;
   --shadow-card: var(--shadow);
 }
 
@@ -92,16 +98,19 @@ body {
   color: var(--ink);
   transition: background-color 0.25s ease, color 0.25s ease;
 }
-.glow-top {
-  background: radial-gradient(1100px 520px at 50% -140px, var(--glow), transparent 70%);
+/* Titres : sans de type SF, gras, serrés. */
+.font-serif {
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  font-feature-settings: "ss01", "cv11";
 }
 .stage {
-  background: linear-gradient(180deg, var(--stage-from) 0%, color-mix(in srgb, var(--stage-from) 55%, var(--stage-to)) 62%, var(--stage-to) 100%);
+  background: linear-gradient(180deg, var(--stage-from) 0%, var(--stage-to) 100%);
 }
 .card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 20px;
   box-shadow: var(--shadow);
 }
 .chip-orch { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }

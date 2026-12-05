@@ -4,6 +4,7 @@
 // Si le back ne répond pas, il bascule sur le moteur de démo hors ligne, et l'interface le dit.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react";
 import { DemoEngine, METRICS, SERVICES } from "./demo";
+import { onAnswer, publishInvestigation, sendAnswer } from "./demoShare";
 import type { AgentMessage, Decision, Health, Incident, Metric, PlanStep, Scenario, SentinelleEvent, SeriesPoint } from "./types";
 
 const KEEP = 72;
@@ -204,6 +205,16 @@ export function SentinelleProvider({ children }: { children: React.ReactNode }) 
     };
   }, []);
 
+  // Démo : l'onglet qui fait tourner l'enquête la publie, pour que /m/<id> s'ouvre dans un autre onglet.
+  const cur = state.current;
+  useEffect(() => {
+    if (state.mode === "demo" && cur) publishInvestigation({ id: cur.id, decision: cur.decision, status: cur.status });
+  }, [state.mode, cur?.id, cur?.decision, cur?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (state.mode !== "demo") return;
+    return onAnswer((id, answer) => demo.current?.approve(id, answer));
+  }, [state.mode]);
+
   const inject = useCallback(
     async (scenario: Scenario) => {
       if (state.mode === "demo") return demo.current?.inject(scenario);
@@ -213,7 +224,10 @@ export function SentinelleProvider({ children }: { children: React.ReactNode }) 
   );
   const approve = useCallback(
     async (id: string, answer: "yes" | "no") => {
-      if (state.mode === "demo") return demo.current?.approve(id, answer);
+      if (state.mode === "demo") {
+        demo.current?.approve(id, answer);
+        return sendAnswer(id, answer); // l'enquête peut tourner dans un autre onglet
+      }
       await fetchJson(`/api/investigations/${id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
