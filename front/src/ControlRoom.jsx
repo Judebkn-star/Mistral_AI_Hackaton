@@ -3,11 +3,13 @@ import Chart from "./Chart.jsx";
 import { SCENARIOS, mockSeries } from "./source.js";
 
 const ACTOR = {
-  orchestrator: { name: "Orchestrateur", cls: "a-orch" },
-  critic: { name: "Critique", cls: "a-critic" },
-  judge: { name: "Juge", cls: "a-judge" },
-  human: { name: "Humain", cls: "a-human" },
+  orchestrator: { name: "Orchestrateur", cls: "a-orch", initial: "O" },
+  critic: { name: "Critique", cls: "a-critic", initial: "C" },
+  judge: { name: "Juge", cls: "a-judge", initial: "J" },
+  human: { name: "Humain", cls: "a-human", initial: "H" },
 };
+const METRIC = { errors: "erreurs", latency_p95: "latence p95", throughput: "débit" };
+const hhmmss = (ts) => (ts ? new Date(ts).toLocaleTimeString("fr-FR") : "");
 const ACTION = { rollback: "Retour arrière", add_capacity: "Ajouter de la capacité", do_nothing: "Ne rien faire" };
 const OUTCOME = { agreement: "Accord", compromise: "Compromis", disagreement: "Désaccord" };
 
@@ -22,22 +24,35 @@ export default function ControlRoom({ run }) {
 
   return (
     <div className="room">
+      <div className="stack">
       <section className="panel">
         <h2>Pannes de démo</h2>
         <div className="buttons">
           {SCENARIOS.map((s) => (
-            <button key={s.id} className="btn-red" disabled={state.running} onClick={() => start(s.id)}>
+            <button key={s.id} className="btn-demo" disabled={state.running} onClick={() => start(s.id)}>
               {s.label}
             </button>
           ))}
         </div>
         {state.incident && (
-          <p className="alert">
-            <strong>{state.incident.service}</strong> · {state.incident.metric} à {state.incident.observed}, prévu entre{" "}
-            {state.incident.forecast.q10} et {state.incident.forecast.q90}. Score d'anomalie {state.incident.anomaly_score}.
-          </p>
+          <div className="incident">
+            <span className="tag">Hors fourchette</span>
+            <span className="value">{state.incident.observed}</span>
+            <span className="ctx">
+              <strong>{state.incident.service}</strong> · {METRIC[state.incident.metric] ?? state.incident.metric}, prévu
+              entre {state.incident.forecast.q10} et {state.incident.forecast.q90}
+            </span>
+            <span className="muted small">Score d'anomalie {state.incident.anomaly_score}</span>
+          </div>
         )}
-        <Chart points={series} unit={state.incident?.metric ?? ""} />
+        <Chart points={series} unit={METRIC[state.incident?.metric] ?? ""} />
+        <div className="legend">
+          <span><i className="l-band" />Fourchette Timestral (q10 à q90)</span>
+          <span><i className="l-obs" />Mesuré</span>
+          <span><i className="l-out" />Hors fourchette</span>
+        </div>
+      </section>
+      <section className="panel">
         <h2>Plan de l'Orchestrateur</h2>
         <ol className="plan">
           {state.plan.length === 0 && <li className="muted">Lancez une panne pour voir le plan.</li>}
@@ -51,13 +66,20 @@ export default function ControlRoom({ run }) {
           })}
         </ol>
       </section>
+      </div>
 
-      <section className="panel feed">
+      <section className="panel">
         <h2>Les agents au travail</h2>
-        {state.feed.length === 0 && <p className="muted">Aucun message pour l'instant.</p>}
-        {state.feed.map((ev) => (
-          <FeedItem key={ev.id} ev={ev} onOpen={() => setSelected(ev.agent)} />
-        ))}
+        <div className="channel">
+          <h3>#{state.incident ? state.incident.incident_id : "astreinte"}</h3>
+          {state.running && <span className="live">En direct</span>}
+        </div>
+        <div className="feed">
+          {state.feed.length === 0 && <p className="muted">Aucun message pour l'instant. Lancez une panne de démo.</p>}
+          {state.feed.map((ev) => (
+            <FeedItem key={ev.id} ev={ev} onOpen={() => setSelected(ev.agent)} />
+          ))}
+        </div>
         {state.decision && <DecisionCard d={state.decision} finished={state.finished} approved={state.approved} onApprove={approve} />}
         {state.decision && (
           <p className="muted small">
@@ -73,23 +95,49 @@ export default function ControlRoom({ run }) {
 
 function FeedItem({ ev, onOpen }) {
   const a = ACTOR[ev.agent] ?? ACTOR.orchestrator;
+  const head = (
+    <div className="msg-head">
+      <strong>{a.name}</strong>
+      <span className="meta">{hhmmss(ev.ts)}</span>
+      {ev.data.verdict && <span className={`verdict v-${ev.data.verdict}`}>{ev.data.verdict}</span>}
+    </div>
+  );
+  const avatar = <span className={`avatar ${a.cls}`} aria-hidden="true">{a.initial}</span>;
+
   if (ev.type === "tool_call") {
     return (
-      <button className="msg tool" onClick={onOpen}>
-        <span className={`chip ${a.cls}`}>{a.name}</span>
-        <code>{ev.data.tool === "sql" ? "SQL" : "Timestral"}</code> {String(ev.data.input).slice(0, 90)}
-        <span className="meta">{ev.data.latency_ms} ms</span>
+      <button className="msg" onClick={onOpen}>
+        {avatar}
+        <div className="msg-body">
+          {head}
+          <div className="toolcall">
+            <b>{ev.data.tool === "sql" ? "SQL" : "Timestral"}</b>
+            {String(typeof ev.data.input === "string" ? ev.data.input : JSON.stringify(ev.data.input))}
+          </div>
+          <span className="meta">{ev.data.latency_ms} ms</span>
+        </div>
       </button>
     );
   }
+  const cost = <span className="meta">{ev.data.latency_ms ?? "—"} ms · {(ev.data.cost_usd ?? 0).toFixed(4)} $ · {ev.data.model ?? ""}</span>;
   return (
     <button className="msg" onClick={onOpen}>
-      <span className={`chip ${a.cls}`}>{a.name}</span>
-      {ev.data.verdict && <span className={`verdict v-${ev.data.verdict}`}>{ev.data.verdict}</span>}
-      <p>{ev.data.text}</p>
-      <span className="meta">
-        {ev.data.latency_ms ?? "—"} ms · {(ev.data.cost_usd ?? 0).toFixed(4)} $
-      </span>
+      {avatar}
+      <div className="msg-body">
+        {head}
+        {ev.agent === "orchestrator" ? (
+          <div className="term">
+            <div className="term-bar"><i /><i /><i /><span>orchestrateur · raisonnement</span></div>
+            <p>{ev.data.text}</p>
+            {cost}
+          </div>
+        ) : (
+          <>
+            <p>{ev.data.text}</p>
+            {cost}
+          </>
+        )}
+      </div>
     </button>
   );
 }
@@ -97,11 +145,12 @@ function FeedItem({ ev, onOpen }) {
 function DecisionCard({ d, finished, approved, onApprove }) {
   return (
     <div className="decision">
-      <h3>
-        Décision : {ACTION[d.action]} {d.action_target && <em>({d.action_target})</em>}
+      <span className="kicker">Décision proposée · {OUTCOME[d.outcome]}</span>
+      <h3 className="serif">
+        {ACTION[d.action]} {d.action_target && <span className="muted">{d.action_target}</span>}
       </h3>
       <p>
-        {OUTCOME[d.outcome]} · retour attendu entre <strong>{d.forecast_range.q10}</strong> et{" "}
+        Retour attendu entre <strong>{d.forecast_range.q10}</strong> et{" "}
         <strong>{d.forecast_range.q90}</strong> {d.forecast_range.unit}
         {d.expected_if_no_action && <> (sans action : jusqu'à {d.expected_if_no_action.q90})</>}
       </p>
@@ -116,7 +165,7 @@ function DecisionCard({ d, finished, approved, onApprove }) {
         </p>
       )}
       {approved ? <p className="ok">Validé. L'action part dans le bac à sable.</p> : (
-        <button className="btn-gold" onClick={onApprove}>Oui, j'approuve</button>
+        <button className="btn-accent" onClick={onApprove}>Oui, j'approuve</button>
       )}
     </div>
   );
