@@ -72,7 +72,22 @@ Vue `sentinelle.metrics_5m` (ts, service, metric, value), toutes les 5 minutes, 
 
 ## Points à savoir
 
-- **Origine non confirmée.** Ces 65 664 lignes sont probablement générées (mode dev du contrat). La vraie télémétrie de la track 2 est `otel_v2.otel_traces_1m` sur le serveur public `demo` (16 services, du 2026-10-22 au 2026-10-24, pas d une minute, sans version ni hôte) : voir [RESULTATS.md](RESULTATS.md). `sql/mapping_track2.sql` n est pas adapté à cette table.
+- **Origine non confirmée.** Ces 65 664 lignes sont probablement générées (mode dev du contrat). La vraie télémétrie de la track 2 est `otel_v2.otel_traces_1m` sur le serveur public `demo` (16 services, du 2026-10-22 au 2026-10-24, pas d une minute, sans version ni hôte) : voir [RESULTATS.md](RESULTATS.md).
 - **Pas de panne dans l'historique.** Les 8 changements sont sans effet visible ; les pannes (`payment_v23`, `cart_slow`, `spike_after_deploy`) sont injectées au rejeu.
 - **Fenêtre jamais vue pour le backtest :** à choisir en fin d'historique (par exemple le dernier jour, 2026-12-04 12:00 → 2026-12-05 11:55), après avoir fixé le contexte d'entraînement.
 - **Tables du direct** (`requests_5m`, `events`) : vides jusqu'au démarrage du rejeu.
+
+## Vraie télémétrie de la track 2
+
+Source (lecture seule) : `otel_v2.otel_traces_1m` sur le serveur public `demo` (`sql-clickhouse.clickhouse.com`, utilisateur `demo`, sans mot de passe). Colonnes lues par `sql/02_load_real.py` : `Timestamp`, `ServiceName`, `count` (requêtes par minute), `StatusCode` (`'Error'` pour une erreur), `avg__Duration` (état d'agrégat, lu avec `avgMerge`) et `max__Duration` (durées en nanosecondes). Pas de version, d'hôte, d'endpoint ni de p95. 16 services, du 2026-10-22 02:30 au 2026-10-24 02:30. Colonnes déduites du script de chargement, non relues sur le serveur.
+
+Copie chez nous, au pas de 5 minutes : `sentinelle.otel_real_5m` (créée par `sql/02_load_real.py`, environ 11 000 lignes).
+
+| Colonne | Type |
+|---|---|
+| ts | DateTime |
+| service | LowCardinality(String) |
+| requests, errors | UInt64 |
+| avg_ms, max_ms | Float64 |
+
+Vraie panne : `payment` à environ 39 % d'erreurs, du 2026-10-22 23:30 au 2026-10-23 03:30 (voir [RESULTATS.md](RESULTATS.md)).
