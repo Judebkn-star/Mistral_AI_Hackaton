@@ -15,7 +15,8 @@ _RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(rf"(?<![0-9A-Fa-f:])(?:{_H}:){{1,7}}:(?:{_H}(?::{_H}){{0,6}})?(?![0-9A-Fa-f:])"), "[IP_MASQUÉE]"),
     (re.compile(rf"(?<![0-9A-Fa-f:])::(?:{_H}(?::{_H}){{0,6}})(?![0-9A-Fa-f:])"), "[IP_MASQUÉE]"),
     (re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b"), "[IP_MASQUÉE]"),
-    (re.compile(r"(?i)\b(user[_-]?id|uid|userid|customer[_-]?id)(\s*[:=]\s*)[\w-]+"), r"\1\2[ID_MASQUÉ]"),
+    (re.compile(r"(?i)\b(user[_-]?id|uid|userid|(?:customer|client|session|account|card)[_-]?id)(\s*[:=]\s*)[\w-]+"),
+     r"\1\2[ID_MASQUÉ]"),
 ]
 
 
