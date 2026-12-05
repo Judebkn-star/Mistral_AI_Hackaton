@@ -4,6 +4,7 @@ import { FinalCta, Footer, Guardrails, HeroText, HowItWorks, Proof, SiteNav, Sta
 export default function Home() {
   return (
     <div className="glow-top">
+      <div className="mistral-stripe" aria-hidden><i /><i /><i /><i /><i /></div>
       <SiteNav />
       <main>
         <HeroText />
@@ -14,6 +15,7 @@ export default function Home() {
         <Stack />
         <FinalCta />
       </main>
+      <div className="mistral-stripe" aria-hidden><i /><i /><i /><i /><i /></div>
       <Footer />
     </div>
   );

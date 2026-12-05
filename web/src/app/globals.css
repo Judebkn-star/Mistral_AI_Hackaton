@@ -6,8 +6,8 @@
 
 :root,
 [data-theme="light"] {
-  --bg: #faf7f2;
-  --glow: rgba(242, 85, 51, 0.12);
+  --bg: #fffaeb;
+  --glow: rgba(250, 80, 15, 0.12);
   --panel: #ffffff;
   --panel-2: #f5f0e9;
   --line: #ece5db;
@@ -15,9 +15,9 @@
   --muted: #66605a;
   --inv: #0f0e0d;
   --inv-ink: #f5f2ec;
-  --accent: #f25533;
+  --accent: #fa500f;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(242, 85, 51, 0.12);
+  --accent-soft: rgba(250, 80, 15, 0.12);
   --red: #c8291c;
   --red-soft: rgba(200, 41, 28, 0.09);
   --green: #1d8a4e;
@@ -44,7 +44,7 @@
   --muted: #a39a90;
   --inv: #f3eee8;
   --inv-ink: #12100e;
-  --accent: #ff6a45;
+  --accent: #ff8205;
   --accent-ink: #1a0d08;
   --accent-soft: rgba(255, 106, 69, 0.16);
   --red: #ff5b4f;
@@ -116,6 +116,15 @@ body {
   box-shadow: none;
   padding-inline: 0;
 }
+/* Mistral-style row of blocks: yellow to red. ClickHouse yellow for figures on black. */
+.mistral-stripe { display: flex; height: 8px; }
+.mistral-stripe > i { flex: 1; }
+.mistral-stripe > i:nth-child(1) { background: #ffd800; }
+.mistral-stripe > i:nth-child(2) { background: #ffaf00; }
+.mistral-stripe > i:nth-child(3) { background: #ff8205; }
+.mistral-stripe > i:nth-child(4) { background: #fa500f; }
+.mistral-stripe > i:nth-child(5) { background: #e10500; }
+.ch-yellow { color: #faff69; }
 .chip-orch { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }
 .chip-critic { background: color-mix(in srgb, var(--plum) 15%, transparent); color: var(--plum); }
 .chip-judge { background: color-mix(in srgb, var(--amber) 17%, transparent); color: var(--amber); }
