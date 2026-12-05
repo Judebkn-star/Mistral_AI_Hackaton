@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     # Mistral (no key -> rule-based agents, labelled "règles")
     mistral_api_key: str | None = None
-    mistral_model_large: str = "mistral-large-latest"
+    mistral_model_large: str = "mistral-large-4"
     mistral_model_small: str = "mistral-small-latest"
     # USD per million tokens. Unknown until the Python owner checks them: None -> cost shown as "—".
     price_large_in: float | None = None
@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # ClickHouse (no host -> embedded chDB in .data/chdb, same SQL dialect)
     clickhouse_host: str | None = None
-    clickhouse_port: int = 8443
+    clickhouse_port: int = 443           # HTTPS; 8443 also works outside restrictive proxies
     clickhouse_user: str = "default"
     clickhouse_password: str = ""
     clickhouse_agent_user: str | None = None      # read-only user for the agents
