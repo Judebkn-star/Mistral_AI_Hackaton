@@ -256,6 +256,9 @@ class Engine:
             inv.decision = Decision.model_validate(data["decision"])
         elif t == "approval_requested":
             inv.status = "awaiting_approval"
+            for k in ("cost_usd", "latency_ms", "trace_url"):
+                if data.get(k) is not None:
+                    setattr(inv, k, data[k])
 
     async def _investigate(self, inc: Incident) -> None:
         d = self.deps

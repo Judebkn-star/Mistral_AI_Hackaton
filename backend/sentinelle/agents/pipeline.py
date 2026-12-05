@@ -151,8 +151,12 @@ async def run_investigation(incident: Incident, ctx: InvestigationContext) -> In
             "investigation_id": inv_id, "outcome": outcome, "decision": final.model_dump(mode="json")}))
         await env.set_step(8, "running")
         await env.say("system", 8, "approval", "En attente de validation humaine sur le téléphone.")
+        # cost, duration and trace link go with the request, so the phone and the drawer show them at once
+        # (the full summary only returns after the Langfuse flush and the ClickHouse write)
         await ctx.emit(Event(type="approval_requested", ts=now_wall(), data={
-            "investigation_id": inv_id, "mobile_path": f"/m/{inv_id}"}))
+            "investigation_id": inv_id, "mobile_path": f"/m/{inv_id}",
+            "cost_usd": _cost(env.messages), "latency_ms": int((time.perf_counter() - t0) * 1000),
+            "trace_url": trace.url}))
 
         summary.status, summary.outcome, summary.decision = "awaiting_approval", outcome, final  # type: ignore[assignment]
     except Exception as e:

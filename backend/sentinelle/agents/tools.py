@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import json
 import math
 from datetime import datetime, timedelta
@@ -11,6 +12,8 @@ import numpy as np
 
 from sentinelle.config import Settings
 from sentinelle.models import Band, ForecastPoint, ForecastResult, Incident, METRIC_UNITS
+
+log = logging.getLogger("sentinelle.agents.tools")
 
 UI_ROWS = 50
 LLM_ROWS = 30
@@ -156,7 +159,50 @@ class Toolbox:
             bits.append(f"{dimension} {r.get('value')} : {fmt(metric, r.get('incident'))} contre {fmt(metric, r.get('baseline'))} "
                         f"(delta {fmt(metric, r.get('delta'))}" + (f", {share * 100:.0f} % des requêtes)" if share is not None else ")"))
         summary = f"{service}, {metric} par {dimension} : " + ("; ".join(bits) if bits else "aucune donnée")
+        if dimension == "version":
+            note = await self._versions_note(service, since_dt)
+            if note:
+                summary += ". " + note
         return {"sql": sql, "rows": rows, "summary": summary}
+
+    async def _versions_note(self, service: str, since_dt: datetime) -> str:
+        """Compare versions side by side in the same window. A per-version rps delta mostly shows which
+        share of hosts moved to the new version, so it cannot prove the version is at fault: the quality
+        metrics (p95, errors) of the versions against each other can."""
+        try:
+            per: dict[str, dict] = {}
+            tot_inc = tot_base = 0.0
+            for m in ("rps", "p95_ms", "error_rate"):
+                _, rows = await asyncio.to_thread(self.q.slice_breakdown, self.store, service, m, "version", since_dt)
+                for r in clean_rows(rows):
+                    per.setdefault(str(r.get("value")), {})[m] = r.get("incident")
+                    if m == "rps":
+                        tot_inc += float(r.get("incident") or 0)
+                        tot_base += float(r.get("baseline") or 0)
+            traffic = f"Trafic total de {service} : x{tot_inc / tot_base:.1f} par rapport à l'heure d'avant." if tot_base > 0 else ""
+            if len(per) < 2:
+                return ("Une seule version en service : la version seule ne peut pas expliquer l'écart. " + traffic).strip()
+            side = " ; ".join(f"{v} : p95 {fmt('p95_ms', d.get('p95_ms'))}, erreurs {fmt('error_rate', d.get('error_rate'))}"
+                              for v, d in per.items())
+            ratios = {}
+            for m in ("p95_ms", "error_rate"):
+                vals = [(float(d[m]), v) for v, d in per.items() if d.get(m) is not None]
+                if len(vals) >= 2 and min(vals)[0] > 0:
+                    ratios[m] = (max(vals)[0] / min(vals)[0], max(vals)[1], min(vals)[1])
+            worst = max(ratios.items(), key=lambda kv: kv[1][0]) if ratios else None
+            if worst and worst[1][0] >= 1.5:
+                verdict = (f"La version {worst[1][1]} est nettement pire que {worst[1][2]} "
+                           f"({'p95' if worst[0] == 'p95_ms' else 'erreurs'} x{worst[1][0]:.1f}).")
+            elif worst:
+                verdict = ("Les versions sont dégradées de la même façon (écart max x"
+                           f"{worst[1][0]:.2f}) : la nouvelle version n'explique pas l'écart.")
+            else:
+                verdict = ""
+            return (f"Qualité par version dans la même fenêtre : {side}. {verdict} {traffic} "
+                    "Le débit par version suit la part des hosts passée sur chaque version.").strip()
+        except Exception as e:  # noqa: BLE001
+            log.warning("versions note: %s", e)
+            return ""
 
     async def t_recent_changes(self, before: str | None = None, minutes: int = 90, service: str | None = None) -> dict:
         before_dt = parse_dt(before, self.incident.ts)
