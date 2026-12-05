@@ -46,14 +46,16 @@ async def _one_run(store, forecaster, settings, scenario: str, run: int) -> dict
         n += 1
         return cur
 
-    for _ in range(36):                       # warm-up: 3 simulated hours of normal traffic
+    for _ in range(33):                       # warm-up (~2h45); avoids refreshing forecast on T0 itself
         tick()
-    inj = scenarios.start(store, scenario, t)
+    t0 = t
+    inj = scenarios.start(store, scenario, t0)
     truth = scenarios.truth(store, inj)
     incident = None
     for _ in range(60):
         now = tick()
-        found = queries.detect(store, now, settings.detect_score, settings.detect_consecutive)
+        found = [i for i in queries.detect(store, now, settings.detect_score, settings.detect_consecutive)
+                 if i.ts >= t0]
         if found:
             incident = found[0]
             break
@@ -102,9 +104,18 @@ async def evaluate(runs: int) -> dict:
     good = sum(1 for r in results if r["cause_correct"])
     lat = [r["latency_ms"] for r in results if r.get("latency_ms")]
     cost = [r["cost_usd"] for r in results if r.get("cost_usd") is not None]
-    return {"llm_mode": settings.llm_mode, "runs": results, "cause_correct": {"x": good, "y": len(results)},
-            "avg_latency_ms": (sum(lat) / len(lat)) if lat else None,
-            "avg_cost_usd": (sum(cost) / len(cost)) if cost else None}
+    avg_lat_ms = (sum(lat) / len(lat)) if lat else None
+    return {
+        "llm_mode": settings.llm_mode,
+        "forecaster": getattr(forecaster, "name", "n/a"),
+        "n_runs": len(results),
+        "runs": results,
+        "cause_correct": {"x": good, "y": len(results)},
+        "cause_found_rate": (good / len(results)) if results else None,
+        "avg_latency_ms": avg_lat_ms,
+        "avg_latency_s": round(avg_lat_ms / 1000.0, 2) if avg_lat_ms is not None else None,
+        "avg_cost_usd": round(sum(cost) / len(cost), 5) if cost else None,
+    }
 
 
 def main() -> None:
@@ -113,6 +124,7 @@ def main() -> None:
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     os.environ["CHDB_PATH"] = tempfile.mkdtemp(prefix="sentinelle_eval_") + "/chdb"
+    os.environ["CLICKHOUSE_HOST"] = ""
     from sentinelle.config import ROOT, get_settings
     get_settings.cache_clear()
     out = asyncio.run(evaluate(a.runs))

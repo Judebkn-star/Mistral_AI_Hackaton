@@ -59,7 +59,8 @@ def _bands(store: Store, sim_now: datetime, t_from: datetime, t_to: datetime) ->
 def _live_metrics(store: Store, t_from: datetime, t_to: datetime) -> list[dict]:
     sel = ", ".join(f"{e} AS {m}" for m, e in METRIC_SQL.items())
     return store.query(
-        f"SELECT ts, service, {sel} FROM sentinelle.requests_5m WHERE ts >= %(a)s AND ts <= %(b)s "
+        f"SELECT ts, service, {sel}, sum(requests) AS total_requests, sum(errors) AS total_errors "
+        "FROM sentinelle.requests_5m WHERE ts >= %(a)s AND ts <= %(b)s "
         "GROUP BY ts, service ORDER BY ts", {"a": t_from, "b": t_to})
 
 
@@ -98,25 +99,31 @@ def forecast_band(store: Store, service: str, metric: str, start: datetime, end:
     return shown, store.query(shown)
 
 
-def detect(store: Store, sim_now: datetime, score_min: float = 0.5, consecutive: int = 2) -> list[Incident]:
+def detect(store: Store, sim_now: datetime, score_min: float = 0.5, consecutive: int = 2,
+           min_error_requests: int = 100, min_error_count: int = 15) -> list[Incident]:
     back = consecutive + 4
     t_to = floor5(sim_now)
     t_from = t_to - STEP * (back - 1)
     bands = _bands(store, sim_now, t_from, t_to)
     pts = _live_metrics(store, t_from, t_to)
-    by_series: dict[tuple, list[tuple[datetime, float]]] = {}
+    by_series: dict[tuple, list[tuple[datetime, float, int, int]]] = {}
     for r in pts:
+        reqs = int(r.get("total_requests", 0) or 0)
+        errs = int(r.get("total_errors", 0) or 0)
         for m in METRICS:
-            by_series.setdefault((r["service"], m), []).append((r["ts"], float(r[m])))
+            by_series.setdefault((r["service"], m), []).append((r["ts"], float(r[m]), reqs, errs))
     incidents: list[Incident] = []
     anomalies = []
     for (svc, m), lst in by_series.items():
         lst.sort()
         scored = []
-        for ts, v in lst:
+        for ts, v, reqs, errs in lst:
             b = bands.get((svc, m, ts))
             if not b:
                 scored.append((ts, v, None, None))
+                continue
+            if m == "error_rate" and (reqs < min_error_requests or errs < min_error_count):
+                scored.append((ts, v, b, None))
                 continue
             o = is_out(m, v, b["q10"], b["q90"])
             scored.append((ts, v, b, score_of(m, v, b["q10"], b["q50"], b["q90"]) if o else None))
