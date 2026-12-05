@@ -206,7 +206,7 @@ function Message({ m, verdict }: { m: AgentMessage; verdict?: string }) {
                 className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-semibold text-muted transition hover:border-muted hover:text-ink"
                 aria-expanded={open}
               >
-                {m.sql.startsWith("--") ? "MODÈLE" : "SQL"} {open ? "▴" : "▾"}
+                {m.sql.startsWith("--") ? "MODEL" : "SQL"} {open ? "▴" : "▾"}
               </button>
             )}
             <AnimatePresence>

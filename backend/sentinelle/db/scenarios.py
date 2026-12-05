@@ -12,19 +12,19 @@ INJ = "sentinelle_admin.injections"
 
 SCENARIOS: dict[str, dict] = {
     "payment_v23": dict(
-        title="Paiement cassé après le déploiement v2.3",
-        description="Le service payment passe en v2.3 sur 2 hôtes sur 3 ; 35 % des paiements /charge échouent "
-                    "sur v2.3 et le checkout monte à 20 % d'erreurs.",
+        title="Payment broken after the v2.3 deploy",
+        description="The payment service moves to v2.3 on 2 hosts out of 3; 35% of /charge payments fail "
+                    "on v2.3 and checkout climbs to 20% errors.",
         truth=dict(service="payment", dimension="version", value="v2.3", action="rollback")),
     "cart_slow": dict(
-        title="Panier qui ralentit",
-        description="Une configuration du panier réduit le pool Redis de 50 à 5 : la latence de cart est "
-                    "multipliée par 4 et celle de checkout par 1,5.",
+        title="Cart slowing down",
+        description="A cart configuration cuts the Redis pool from 50 to 5: cart latency is "
+                    "multiplied by 4 and checkout latency by 1.5.",
         truth=dict(service="cart", dimension="config", value=None, action="rollback")),
     "spike_after_deploy": dict(
-        title="Pic de trafic juste après un déploiement",
-        description="Frontend passe en v5.1 sur 2 hôtes sur 3, puis le trafic triple sur frontend et checkout : "
-                    "latence x2,5 et erreurs x2 sur les deux versions. Un retour arrière ne répare rien.",
+        title="Traffic spike right after a deploy",
+        description="Frontend moves to v5.1 on 2 hosts out of 3, then traffic triples on frontend and checkout: "
+                    "latency x2.5 and errors x2 on both versions. A rollback fixes nothing.",
         truth=dict(service="frontend", dimension="traffic", value=None, action="scale_up")),
 }
 
@@ -39,11 +39,11 @@ def start(store: Store, scenario: str, sim_now: datetime) -> str:
     store.insert(INJ, [dict(injection_id=inj_id, started_at=sim_now, scenario=scenario, active=1,
                             fixed_by="", truth=json.dumps(sc["truth"], ensure_ascii=False))])
     if scenario == "payment_v23":
-        ev = dict(ts=sim_now, service="payment", kind="deploy", version="v2.3", detail="Déploiement payment v2.3")
+        ev = dict(ts=sim_now, service="payment", kind="deploy", version="v2.3", detail="Deploy payment v2.3")
     elif scenario == "cart_slow":
         ev = dict(ts=sim_now, service="cart", kind="config", version="", detail="Config cart : pool Redis 50 → 5")
     else:
-        ev = dict(ts=sim_now, service="frontend", kind="deploy", version="v5.1", detail="Déploiement frontend v5.1")
+        ev = dict(ts=sim_now, service="frontend", kind="deploy", version="v5.1", detail="Deploy frontend v5.1")
     store.insert("sentinelle.events", [ev])
     return inj_id
 
@@ -136,13 +136,13 @@ def apply_action(store: Store, injection_id: str, action: str, sim_now: datetime
     svc = t["service"]
     if r["scenario"] == "payment_v23":
         ev = dict(ts=sim_now, service="payment", kind="rollback", version="v2.2",
-                  detail="Retour arrière payment v2.3 → v2.2")
+                  detail="Rollback payment v2.3 → v2.2")
     elif r["scenario"] == "cart_slow":
         ev = dict(ts=sim_now, service="cart", kind="rollback", version="",
-                  detail="Retour arrière de la config cart : pool Redis 5 → 50")
+                  detail="Rollback of the cart config: Redis pool 5 → 50")
     else:
         ev = dict(ts=sim_now, service=svc, kind="scale", version="",
-                  detail="Montée en charge frontend : 3 → 9 instances")
+                  detail="Scale-up frontend: 3 → 9 instances")
     store.insert("sentinelle.events", [ev])
     store.command(f"ALTER TABLE {INJ} UPDATE active = 0, fixed_by = {lit(action)} "
                   f"WHERE injection_id = {lit(injection_id)} SETTINGS mutations_sync = 2")

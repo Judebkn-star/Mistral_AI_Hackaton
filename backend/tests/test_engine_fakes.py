@@ -69,7 +69,7 @@ def make_fakes():
                        cause=Cause(service="payment", dimension="version", value="v2.3", summary="x"),
                        range=ForecastRange(service="payment", metric="error_rate", horizon_minutes=60,
                                            if_nothing=Band(q10=0, q50=1, q90=2), unit="%"),
-                       notify=["équipe paiement"], headline="h")
+                       notify=["payments team"], headline="h")
         await ctx.emit(Event(type="decision", ts=now, data={
             "investigation_id": iid, "outcome": "agreed", "decision": dec.model_dump(mode="json")}))
         await ctx.emit(Event(type="approval_requested", ts=now,

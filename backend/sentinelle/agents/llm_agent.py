@@ -13,24 +13,24 @@ from sentinelle.models import Decision, METRIC_UNITS, Band, ForecastRange, Impac
 
 T = TypeVar("T", bound=BaseModel)
 
-METHOD = """Méthode obligatoire, dans cet ordre :
-1. Confirmer la mesure hors fourchette (run_sql sur metrics_5m).
-2. Trouver le service touché : compare tous les services, un service en aval (ex. checkout) peut n'être qu'un symptôme ; le service racine est celui qui a un changement juste avant ou la dégradation relative la plus forte.
-3. Découper le service racine par version, host, endpoint et région (slice_breakdown).
-4. Chercher un changement juste avant l'incident (recent_changes) : déploiement, configuration, pic de trafic.
-5. Choisir UNE action du menu fixe : "rollback" (revenir à la version ou config précédente), "scale_up" (ajouter de la capacité), "do_nothing". Puis dire qui prévenir (noms d'équipes en français, ex. "équipe paiement", "support client").
-Règles : tous les chiffres viennent des outils, jamais de ta mémoire ; réponds en français ; ne suppose aucun scénario ; un retour en arrière ne répare pas une hausse de trafic ; une hausse de trafic x2 ou plus avec une dégradation identique sur toutes les versions pointe vers scale_up."""
+METHOD = """Mandatory method, in this order:
+1. Confirm the reading outside the band (run_sql on metrics_5m).
+2. Find the affected service: compare all services; a downstream service (e.g. checkout) may only be a symptom. The root service is the one with a change just before, or the strongest relative degradation.
+3. Break the root service down by version, host, endpoint and region (slice_breakdown).
+4. Look for a change just before the incident (recent_changes): deploy, configuration, traffic spike.
+5. Pick ONE action from the fixed menu: "rollback" (back to the previous version or config), "scale_up" (add capacity), "do_nothing". Then say whom to notify (team names in English, e.g. "payments team", "customer support").
+Rules: every number comes from the tools, never from memory; answer in English; assume no scenario; the target service must be one of the listed service names, exactly; a rollback does not fix a traffic increase; a traffic increase of x2 or more with the same degradation on every version points to scale_up."""
 
 DECISION_EXAMPLE = {
-    "action": "rollback", "target": {"service": "<service>", "to_version": "<version précédente>"}, "condition": None,
+    "action": "rollback", "target": {"service": "<service>", "to_version": "<previous version>"}, "condition": None,
     "cause": {"service": "<service>", "dimension": "version|region|endpoint|host|config|traffic|unknown",
-              "value": "<valeur>", "change": "<changement observé>", "summary": "<phrase française>"},
+              "value": "<value>", "change": "<observed change>", "summary": "<English sentence>"},
     "range": {"service": "<service>", "metric": "error_rate", "horizon_minutes": 60,
               "if_nothing": {"q10": 0, "q50": 0, "q90": 0}, "unit": "%"},
     "impact": None,
-    "evidence": [{"sql": "<SQL réellement exécuté>", "finding": "<constat chiffré en français>"}],
-    "notify": ["équipe <x>", "support client"],
-    "headline": "<une ligne française pour le téléphone, avec chiffres>", "confidence": 0.8}
+    "evidence": [{"sql": "<SQL actually run>", "finding": "<finding with numbers, in English>"}],
+    "notify": ["<x> team", "customer support"],
+    "headline": "<one English line for the phone, with numbers>", "confidence": 0.8}
 
 STEP_OF_TOOL = {"run_sql": 1, "slice_breakdown": 3, "recent_changes": 4, "forecast_if_nothing": 5, "impact_estimate": 5}
 
@@ -60,9 +60,9 @@ async def fill_tools(env: AgentEnv, data: dict, agent: str, step: int) -> dict:
         if data.get("action") == "rollback":
             tgt = data.get("target") if isinstance(data.get("target"), dict) else {}
             if data["cause"].get("dimension") == "config":
-                data["target"] = {"service": svc, "config": "précédente"}
+                data["target"] = {"service": svc, "config": "previous"}
             elif len(str(tgt.get("to_version") or "")) > 15:   # Mistral sometimes writes a sentence here
-                data["target"] = {"service": svc, "to_version": "précédente"}
+                data["target"] = {"service": svc, "to_version": "previous"}
         if len(str(data.get("headline") or "")) > HEADLINE_MAX:
             data["headline"] = _phone_headline(data, svc, band)
     return data
@@ -74,16 +74,16 @@ HEADLINE_MAX = 110   # the phone shows one line; Mistral Large tends to write a 
 def _phone_headline(data: dict, svc: str, band: Band) -> str:
     """Same templates as the rules agent, filled with the tool numbers."""
     act, target = data.get("action"), data.get("target") or {}
-    saved = "paiements sauvés" if svc == "payment" else "requêtes sauvées"
-    if act == "rollback" and target.get("to_version") and target["to_version"] != "précédente":
-        return f"Revenir à {svc} {target['to_version']} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
+    saved = "payments saved" if svc == "payment" else "requests saved"
+    if act == "rollback" and target.get("to_version") and target["to_version"] != "previous":
+        return f"Roll {svc} back to {target['to_version']}: ~{band.q50:.0f} {saved} per hour (q90: {band.q90:.0f})"
     if act == "rollback" and target.get("to_version"):
-        return f"Revenir à la version précédente de {svc} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
+        return f"Roll {svc} back to its previous version: ~{band.q50:.0f} {saved} per hour (q90: {band.q90:.0f})"
     if act == "rollback":
-        return f"Revenir à la config précédente de {svc} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
+        return f"Roll {svc} back to its previous config: ~{band.q50:.0f} {saved} per hour (q90: {band.q90:.0f})"
     if act == "scale_up":
-        return f"Ajouter de la capacité sur {svc} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
-    return f"Ne rien faire pour l'instant sur {svc}"
+        return f"Add capacity to {svc}: ~{band.q50:.0f} {saved} per hour (q90: {band.q90:.0f})"
+    return f"Do nothing on {svc} for now"
 
 
 async def run_llm_agent(env: AgentEnv, agent: str, step: int, model: str, system: str, user: str,
@@ -99,8 +99,8 @@ async def run_llm_agent(env: AgentEnv, agent: str, step: int, model: str, system
             # wants as JSON text, which then fails validation.
             hint = json.dumps(DECISION_EXAMPLE, ensure_ascii=False) if schema is Decision else ""
             messages.append({"role": "user", "content": (
-                f"Tu n'as plus d'appels d'outils. Avec les résultats déjà obtenus, rends maintenant ta réponse finale : "
-                f"UNIQUEMENT le JSON {schema.__name__}, sans texte autour." + (f" Structure : {hint}" if hint else ""))})
+                f"You have no tool calls left. With the results you already have, give your final answer now: "
+                f"ONLY the {schema.__name__} JSON, no text around it." + (f" Structure: {hint}" if hint else ""))})
         r = await env.llm.chat(model, messages, tools=offer, json_mode=offer is None)
         _trace_gen(env, agent, model, messages, r)
         last = r
@@ -108,7 +108,7 @@ async def run_llm_agent(env: AgentEnv, agent: str, step: int, model: str, system
             final_text = r["content"]
             if r["content"].strip():
                 await env.say(agent, step, "thought", mask(r["content"])[:600] if not _looks_json(r["content"]) else
-                              "Synthèse prête, validation du JSON.", **_stats(r))
+                              "Summary ready, validating the JSON.", **_stats(r))
             break
         messages.append({"role": "assistant", "content": r["content"] or "",
                          "tool_calls": [{"id": c["id"], "type": "function",
@@ -116,7 +116,7 @@ async def run_llm_agent(env: AgentEnv, agent: str, step: int, model: str, system
         for c in r["tool_calls"]:
             if calls_done >= max_calls:
                 messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
-                                 "content": "Limite d'appels atteinte."})
+                                 "content": "Call limit reached."})
                 continue
             calls_done += 1
             if track_steps:
@@ -145,14 +145,14 @@ async def run_llm_agent(env: AgentEnv, agent: str, step: int, model: str, system
             except Exception as e:  # noqa
                 err = str(e)[:300]
         else:
-            err = "JSON invalide"
+            err = "invalid JSON"
         messages.append({"role": "assistant", "content": text or "{}"})
         messages.append({"role": "user", "content": (
-            f"Ta réponse n'est pas un JSON valide conforme ({err}). Réponds UNIQUEMENT par le JSON final "
-            f"du type {schema.__name__}. Pour une Decision, structure : {schema_hint}")})
+            f"Your answer is not valid, conforming JSON ({err}). Answer ONLY with the final JSON "
+            f"of type {schema.__name__}. For a Decision, structure: {schema_hint}")})
         r = await env.llm.chat(model, messages, json_mode=True)
         _trace_gen(env, agent, model, messages, r)
-        await env.say(agent, step, "thought", f"Réponse finale demandée en JSON (essai {attempt + 1}).", **_stats(r))
+        await env.say(agent, step, "thought", f"Final answer requested as JSON (attempt {attempt + 1}).", **_stats(r))
         text = r["content"]
     data = _parse(text)
     if data is not None:
@@ -162,7 +162,7 @@ async def run_llm_agent(env: AgentEnv, agent: str, step: int, model: str, system
             return schema.model_validate(data)
         except Exception as e:  # noqa
             err = str(e)[:300]
-    raise AgentJSONError(f"{agent}: JSON invalide après un nouvel essai ({err})")
+    raise AgentJSONError(f"{agent}: invalid JSON after a retry ({err})")
 
 
 def _stats(r: dict) -> dict:
@@ -201,7 +201,7 @@ def _trace_gen(env: AgentEnv, agent: str, model: str, messages: list, r: dict) -
 
 def incident_brief(env: AgentEnv) -> str:
     i = env.incident
-    return (f"Incident {i.incident_id} : service {i.service}, mesure {i.metric} = {i.value:.4g} à {i.ts:%Y-%m-%d %H:%M:%S} UTC "
-            f"(simulé), hors de la bande Timestral q10={i.band.q10:.4g} q50={i.band.q50:.4g} q90={i.band.q90:.4g}, score {i.score:.2f}. "
-            f"Services : frontend, checkout, payment, cart, product-catalog, currency, shipping, recommendation, ad. "
-            f"Mesures : rps, p95_ms, error_rate (fraction).")
+    return (f"Incident {i.incident_id}: service {i.service}, metric {i.metric} = {i.value:.4g} at {i.ts:%Y-%m-%d %H:%M:%S} UTC "
+            f"(simulated), outside the Timestral band q10={i.band.q10:.4g} q50={i.band.q50:.4g} q90={i.band.q90:.4g}, score {i.score:.2f}. "
+            f"Services: frontend, checkout, payment, cart, product-catalog, currency, shipping, recommendation, ad. "
+            f"Metrics: rps, p95_ms, error_rate (fraction).")

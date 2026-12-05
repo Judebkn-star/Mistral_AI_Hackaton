@@ -105,7 +105,7 @@ def test_rules_pipeline_end_to_end():
     assert s.outcome == "agreed"
     d = Decision.model_validate(s.decision.model_dump())
     assert d.action == "rollback" and d.cause.service == "payment" and d.target["to_version"] == "v2.2"
-    assert "paiements" in d.headline and d.notify and d.range.if_nothing.q50 > 0 and d.impact
+    assert "payments" in d.headline and d.notify and d.range.if_nothing.q50 > 0 and d.impact
     types = [e.type for e in events]
     assert types[0] == "investigation_started" and types[-1] == "approval_requested"
     assert "debate" in types and "decision" in types and "agent_message" in types
@@ -144,7 +144,7 @@ DECISION = {
               "summary": "v2.3 porte l'erreur"},
     "range": {"service": "payment", "metric": "error_rate", "horizon_minutes": 60,
               "if_nothing": {"q10": 0, "q50": 0, "q90": 0}, "unit": "%"},
-    "evidence": [{"sql": "SELECT 1", "finding": "v2.3 à 35 %"}], "notify": ["équipe paiement"],
+    "evidence": [{"sql": "SELECT 1", "finding": "v2.3 à 35 %"}], "notify": ["payments team"],
     "headline": "Revenir à payment v2.2", "confidence": 0.8}
 
 
@@ -173,7 +173,7 @@ def test_llm_invalid_json_retry_then_fallback():
     ctx, _ = make_ctx(LLM, events, client)
     s = asyncio.run(run_investigation(incident(), ctx))
     assert s.status == "awaiting_approval"
-    assert any("règles" in m.text and m.agent == "system" for m in s.messages)
+    assert any("rule-based" in m.text and m.agent == "system" for m in s.messages)
     assert s.decision.action == "rollback"  # rules agent produced it
     assert sum(1 for c in client.calls if c["model"] == big) >= 2  # initial + retry
 

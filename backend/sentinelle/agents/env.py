@@ -11,14 +11,14 @@ from sentinelle.config import Settings
 from sentinelle.models import AgentMessage, Event, Incident, PlanStep
 
 PLAN_TITLES = [
-    (1, "Trouver la mesure hors fourchette", "orchestrator"),
-    (2, "Trouver le service touché", "orchestrator"),
-    (3, "Découper par version, région, endpoint et machine", "orchestrator"),
-    (4, "Chercher un changement juste avant", "orchestrator"),
-    (5, "Proposer une action du menu, avec la fourchette de Timestral", "orchestrator"),
-    (6, "Contre-vérifier avec les chiffres (2 tours au plus)", "critic"),
-    (7, "Trancher le désaccord (seulement s'il reste)", "judge"),
-    (8, "Valider sur le téléphone", "human"),
+    (1, "Find the reading outside the band", "orchestrator"),
+    (2, "Find the affected service", "orchestrator"),
+    (3, "Break down by version, region, endpoint and host", "orchestrator"),
+    (4, "Look for a change just before", "orchestrator"),
+    (5, "Propose an action from the menu, with the Timestral band", "orchestrator"),
+    (6, "Cross-check against the numbers (2 rounds at most)", "critic"),
+    (7, "Settle the disagreement (only if one remains)", "judge"),
+    (8, "Approve on the phone", "human"),
 ]
 
 

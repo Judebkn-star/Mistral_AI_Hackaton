@@ -24,7 +24,7 @@ SERVICES: dict[str, dict] = {
     "ad": dict(version="v1.1", endpoints=["/get", "/click"], rps=[18, 3], p95=70, err=0.01),
 }
 REGION_OF_HOST = {1: "eu-west", 2: "eu-west", 3: "us-east"}
-DETAIL = {"deploy": "Déploiement {service} {version}", "config": "Mise à jour de configuration {service}"}
+DETAIL = {"deploy": "Deploy {service} {version}", "config": "Configuration update {service}"}
 
 
 def seasonality(hours: np.ndarray) -> np.ndarray:

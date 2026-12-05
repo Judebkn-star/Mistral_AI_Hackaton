@@ -25,33 +25,33 @@ DIMENSIONS = ["version", "region", "endpoint", "host"]
 TOOL_SCHEMAS: list[dict] = [
     {"type": "function", "function": {
         "name": "run_sql",
-        "description": "Exécute un SELECT en lecture seule sur requests_5m (ts, service, endpoint, version, region, host, requests, errors, p95_ms), "
+        "description": "Runs a read-only SELECT on requests_5m (ts, service, endpoint, version, region, host, requests, errors, p95_ms), "
                        "metrics_5m (ts, service, metric, value), events (ts, service, kind, version, detail), forecasts, anomalies. LIMIT 200, 5 s.",
         "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}},
     {"type": "function", "function": {
         "name": "slice_breakdown",
-        "description": "Compare la fenêtre de l'incident à l'heure d'avant, par dimension. Colonnes : value, baseline, incident, delta, share_of_requests.",
+        "description": "Compares the incident window with the previous hour, by dimension. Columns: value, baseline, incident, delta, share_of_requests.",
         "parameters": {"type": "object", "properties": {
             "service": {"type": "string", "enum": SERVICES},
             "metric": {"type": "string", "enum": METRICS},
             "dimension": {"type": "string", "enum": DIMENSIONS},
-            "since": {"type": "string", "description": "ISO UTC, début de l'incident (défaut : début de l'incident courant)"}},
+            "since": {"type": "string", "description": "ISO UTC, incident start (default: start of the current incident)"}},
             "required": ["service", "metric", "dimension"]}}},
     {"type": "function", "function": {
         "name": "recent_changes",
-        "description": "Changements (déploiement, config, rollback, scale) dans les 90 minutes avant l'incident, lus dans events.",
+        "description": "Changes (deploy, config, rollback, scale) in the 90 minutes before the incident, read from events.",
         "parameters": {"type": "object", "properties": {
-            "before": {"type": "string", "description": "ISO UTC (défaut : début de l'incident)"},
+            "before": {"type": "string", "description": "ISO UTC (default: incident start)"},
             "minutes": {"type": "integer"}, "service": {"type": "string"}}, "required": []}}},
     {"type": "function", "function": {
         "name": "forecast_if_nothing",
-        "description": "Timestral : fourchette q10/q50/q90 de la mesure à l'horizon si on ne fait rien.",
+        "description": "Timestral: q10/q50/q90 band of the metric at the horizon if nothing is done.",
         "parameters": {"type": "object", "properties": {
             "service": {"type": "string", "enum": SERVICES}, "metric": {"type": "string", "enum": METRICS},
             "horizon_minutes": {"type": "integer"}}, "required": ["service", "metric"]}}},
     {"type": "function", "function": {
         "name": "impact_estimate",
-        "description": "Requêtes (ou paiements) en échec par heure si on ne fait rien : q10, q50, q90.",
+        "description": "Failed requests (or payments) per hour if nothing is done: q10, q50, q90.",
         "parameters": {"type": "object", "properties": {"service": {"type": "string", "enum": SERVICES}},
                        "required": ["service"]}}},
 ]
@@ -73,10 +73,10 @@ def clean_rows(rows: list[dict] | None, n: int = UI_ROWS) -> list[dict]:
 
 def fmt(metric: str, v: Any) -> str:
     if v is None:
-        return "n/d"
+        return "n/a"
     v = float(v)
     if metric == "error_rate":
-        return f"{v * 100:.1f} %"
+        return f"{v * 100:.1f}%"
     if metric == "p95_ms":
         return f"{v:.0f} ms"
     return f"{v:.1f} req/s"
@@ -129,13 +129,13 @@ class Toolbox:
             return self.cache[key]
         fn = getattr(self, "t_" + name, None)
         if fn is None:
-            return {"sql": None, "rows": [], "summary": f"Outil inconnu : {name}"}
+            return {"sql": None, "rows": [], "summary": f"Unknown tool: {name}"}
         try:
             res = await fn(**args)
         except TypeError as e:
-            res = {"sql": None, "rows": [], "summary": f"Arguments invalides pour {name} : {e}"}
+            res = {"sql": None, "rows": [], "summary": f"Invalid arguments for {name}: {e}"}
         except Exception as e:  # tool errors go back to the agent, not up the stack
-            res = {"sql": None, "rows": [], "summary": f"Erreur de l'outil {name} : {e}"}
+            res = {"sql": None, "rows": [], "summary": f"Tool {name} error: {e}"}
         self.cache[key] = res
         return res
 
@@ -143,9 +143,9 @@ class Toolbox:
     async def t_run_sql(self, query: str) -> dict:
         rows = await asyncio.to_thread(self.store.query, query)
         rows = clean_rows(rows, 200)
-        head = f"{len(rows)} ligne(s)."
+        head = f"{len(rows)} row(s)."
         if rows:
-            head += " Première ligne : " + ", ".join(f"{k}={v}" for k, v in list(rows[0].items())[:6])
+            head += " First row: " + ", ".join(f"{k}={v}" for k, v in list(rows[0].items())[:6])
         return {"sql": query, "rows": rows[:UI_ROWS], "summary": head}
 
     async def t_slice_breakdown(self, service: str, metric: str, dimension: str, since: str | None = None) -> dict:
@@ -156,9 +156,9 @@ class Toolbox:
         bits = []
         for r in ranked[:3]:
             share = r.get("share_of_requests")
-            bits.append(f"{dimension} {r.get('value')} : {fmt(metric, r.get('incident'))} contre {fmt(metric, r.get('baseline'))} "
-                        f"(delta {fmt(metric, r.get('delta'))}" + (f", {share * 100:.0f} % des requêtes)" if share is not None else ")"))
-        summary = f"{service}, {metric} par {dimension} : " + ("; ".join(bits) if bits else "aucune donnée")
+            bits.append(f"{dimension} {r.get('value')}: {fmt(metric, r.get('incident'))} vs {fmt(metric, r.get('baseline'))} "
+                        f"(delta {fmt(metric, r.get('delta'))}" + (f", {share * 100:.0f}% of requests)" if share is not None else ")"))
+        summary = f"{service}, {metric} by {dimension}: " + ("; ".join(bits) if bits else "no data")
         if dimension == "version":
             note = await self._versions_note(service, since_dt)
             if note:
@@ -179,10 +179,10 @@ class Toolbox:
                     if m == "rps":
                         tot_inc += float(r.get("incident") or 0)
                         tot_base += float(r.get("baseline") or 0)
-            traffic = f"Trafic total de {service} : x{tot_inc / tot_base:.1f} par rapport à l'heure d'avant." if tot_base > 0 else ""
+            traffic = f"Total {service} traffic: x{tot_inc / tot_base:.1f} versus the previous hour." if tot_base > 0 else ""
             if len(per) < 2:
-                return ("Une seule version en service : la version seule ne peut pas expliquer l'écart. " + traffic).strip()
-            side = " ; ".join(f"{v} : p95 {fmt('p95_ms', d.get('p95_ms'))}, erreurs {fmt('error_rate', d.get('error_rate'))}"
+                return ("Only one version in service: the version alone cannot explain the gap. " + traffic).strip()
+            side = " ; ".join(f"{v}: p95 {fmt('p95_ms', d.get('p95_ms'))}, errors {fmt('error_rate', d.get('error_rate'))}"
                               for v, d in per.items())
             ratios = {}
             for m in ("p95_ms", "error_rate"):
@@ -191,15 +191,15 @@ class Toolbox:
                     ratios[m] = (max(vals)[0] / min(vals)[0], max(vals)[1], min(vals)[1])
             worst = max(ratios.items(), key=lambda kv: kv[1][0]) if ratios else None
             if worst and worst[1][0] >= 1.5:
-                verdict = (f"La version {worst[1][1]} est nettement pire que {worst[1][2]} "
-                           f"({'p95' if worst[0] == 'p95_ms' else 'erreurs'} x{worst[1][0]:.1f}).")
+                verdict = (f"Version {worst[1][1]} is clearly worse than {worst[1][2]} "
+                           f"({'p95' if worst[0] == 'p95_ms' else 'errors'} x{worst[1][0]:.1f}).")
             elif worst:
-                verdict = ("Les versions sont dégradées de la même façon (écart max x"
-                           f"{worst[1][0]:.2f}) : la nouvelle version n'explique pas l'écart.")
+                verdict = ("The versions degrade the same way (max gap x"
+                           f"{worst[1][0]:.2f}): the new version does not explain the gap.")
             else:
                 verdict = ""
-            return (f"Qualité par version dans la même fenêtre : {side}. {verdict} {traffic} "
-                    "Le débit par version suit la part des hosts passée sur chaque version.").strip()
+            return (f"Quality by version in the same window: {side}. {verdict} {traffic} "
+                    "Throughput by version follows the share of hosts moved to each version.").strip()
         except Exception as e:  # noqa: BLE001
             log.warning("versions note: %s", e)
             return ""
@@ -211,9 +211,9 @@ class Toolbox:
         if rows:
             bits = [f"{r.get('ts')} {r.get('service')} {r.get('kind')} {r.get('version') or ''} ({r.get('detail')})".replace("  ", " ")
                     for r in rows[:4]]
-            summary = f"{len(rows)} changement(s) dans les {minutes} min avant l'incident : " + "; ".join(bits)
+            summary = f"{len(rows)} change(s) in the {minutes} min before the incident: " + "; ".join(bits)
         else:
-            summary = f"Aucun changement dans les {minutes} min avant l'incident."
+            summary = f"No change in the {minutes} min before the incident."
         return {"sql": sql, "rows": rows, "summary": summary}
 
     async def _forecast(self, service: str, metric: str, horizon_minutes: int = 60) -> ForecastResult:
@@ -232,9 +232,9 @@ class Toolbox:
         fr = await self._forecast(service, metric, horizon_minutes)
         last = fr.points[-1]
         band = Band(q10=last.q10, q50=last.q50, q90=last.q90)
-        summary = (f"Si on ne fait rien, {service} {metric} dans {horizon_minutes} min : {fmt(metric, band.q50)} "
-                   f"(q10 {fmt(metric, band.q10)}, q90 {fmt(metric, band.q90)}), modèle {fr.model}.")
-        sql = f"-- {fr.model} sur le contexte {service}/{metric} jusqu'à {fr.made_at:%H:%M} (context_matrix)"
+        summary = (f"If nothing is done, {service} {metric} in {horizon_minutes} min: {fmt(metric, band.q50)} "
+                   f"(q10 {fmt(metric, band.q10)}, q90 {fmt(metric, band.q90)}), model {fr.model}.")
+        sql = f"-- {fr.model} on the {service}/{metric} context up to {fr.made_at:%H:%M} (context_matrix)"
         rows = [{"ts": p.ts.isoformat(sep=' '), "q10": round(p.q10, 4), "q50": round(p.q50, 4), "q90": round(p.q90, 4)}
                 for p in fr.points]
         return {"sql": sql, "rows": rows, "summary": summary, "forecast": fr, "band": band,
@@ -249,8 +249,8 @@ class Toolbox:
             return float(np.mean([max(getattr(fe.points[i], q), 0) * max(getattr(fr.points[i], q), 0) * 3600 for i in range(n)]))
         lo, mid, hi = sorted((agg("q10"), agg("q50"), agg("q90")))
         band = Band(q10=lo, q50=mid, q90=hi)
-        label = "paiements en échec par heure" if service == "payment" else "requêtes en échec par heure"
-        summary = (f"Si on ne fait rien : ~{mid:.0f} {label} (q10 {lo:.0f}, q90 {hi:.0f}).")
-        sql = f"-- error_rate x rps x 3600 sur l'horizon 60 min ({fe.model})"
+        label = "failed payments per hour" if service == "payment" else "failed requests per hour"
+        summary = (f"If nothing is done: ~{mid:.0f} {label} (q10 {lo:.0f}, q90 {hi:.0f}).")
+        sql = f"-- error_rate x rps x 3600 over the 60 min horizon ({fe.model})"
         return {"sql": sql, "rows": [{"label": label, "q10": round(lo), "q50": round(mid), "q90": round(hi)}],
                 "summary": summary, "band": band, "forecast": fe, "extra": {"label": label}}

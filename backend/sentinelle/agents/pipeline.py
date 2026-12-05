@@ -47,7 +47,7 @@ async def _guard(env: AgentEnv, agent: str, step: int, llm_fn, rules_fn, *args, 
     except Exception as e:  # invalid JSON after retry, API error...
         log.warning("LLM agent %s failed: %s", agent, e)
         await env.say("system", step, "thought",
-                      f"L'agent {agent} (Mistral) n'a pas rendu de réponse valide ({str(e)[:120]}). Bascule sur l'agent à règles.")
+                      f"The {agent} agent (Mistral) did not return a valid answer ({str(e)[:120]}). Switching to the rule-based agent.")
         saved_pace, env.pace = env.pace, ctx_pace
         try:
             return await rules_fn(env, *args, **kw)
@@ -111,7 +111,7 @@ async def run_investigation(incident: Incident, ctx: InvestigationContext) -> In
             "plan": [p.model_dump() for p in plan], "llm_mode": mode}))
 
         # steps 1-5
-        decision: Decision = await _guard(env, "Orchestrateur", 5, llm_orch.propose, rules.propose)
+        decision: Decision = await _guard(env, "Orchestrator", 5, llm_orch.propose, rules.propose)
         for n in range(1, 6):
             await env.set_step(n, "done")
 
@@ -120,7 +120,7 @@ async def run_investigation(incident: Incident, ctx: InvestigationContext) -> In
         await env.set_step(6, "running")
         critique: CritiqueVerdict | None = None
         for rnd in range(1, max(1, s.debate_max_rounds) + 1):
-            critique = await _guard(env, "Critique", 6, llm_critic.review, rules.review, decision)
+            critique = await _guard(env, "Critic", 6, llm_critic.review, rules.review, decision)
             await env.say("critic", 6, "critique", critique.reason)
             await ctx.emit(Event(type="debate", ts=now_wall(), data={
                 "investigation_id": inv_id, "round": rnd, "verdict": critique.verdict, "reason": critique.reason}))
@@ -130,16 +130,16 @@ async def run_investigation(incident: Incident, ctx: InvestigationContext) -> In
             if critique.verdict == "compromise":
                 base = critique.counter or decision
                 final = base.model_copy(update={"condition": critique.condition or base.condition
-                                                or "Revoir la mesure dans 10 minutes"})
+                                                or "Check the reading again in 10 minutes"})
                 outcome = "compromise"
                 break
             if rnd < s.debate_max_rounds:
-                decision = await _guard(env, "Orchestrateur", 5, llm_orch.propose, rules.propose,
+                decision = await _guard(env, "Orchestrator", 5, llm_orch.propose, rules.propose,
                                         revise_with=(decision, critique))
         await env.set_step(6, "done")
         if outcome is None:
             await env.set_step(7, "running")
-            final = await _guard(env, "Juge", 7, llm_judge.decide, rules.decide, decision, critique)
+            final = await _guard(env, "Judge", 7, llm_judge.decide, rules.decide, decision, critique)
             outcome = "judge"
             await env.set_step(7, "done")
         else:
@@ -150,7 +150,7 @@ async def run_investigation(incident: Incident, ctx: InvestigationContext) -> In
         await ctx.emit(Event(type="decision", ts=now_wall(), data={
             "investigation_id": inv_id, "outcome": outcome, "decision": final.model_dump(mode="json")}))
         await env.set_step(8, "running")
-        await env.say("system", 8, "approval", "En attente de validation humaine sur le téléphone.")
+        await env.say("system", 8, "approval", "Waiting for human approval on the phone.")
         # cost, duration and trace link go with the request, so the phone and the drawer show them at once
         # (the full summary only returns after the Langfuse flush and the ClickHouse write)
         await ctx.emit(Event(type="approval_requested", ts=now_wall(), data={
@@ -163,7 +163,7 @@ async def run_investigation(incident: Incident, ctx: InvestigationContext) -> In
         log.exception("investigation failed")
         summary.status = "failed"
         try:
-            await env.say("system", 5, "thought", f"L'enquête a échoué : {type(e).__name__}: {str(e)[:200]}")
+            await env.say("system", 5, "thought", f"The investigation failed: {type(e).__name__}: {str(e)[:200]}")
         except Exception:
             pass
     finally:

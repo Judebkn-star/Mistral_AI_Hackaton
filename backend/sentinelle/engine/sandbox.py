@@ -1,4 +1,4 @@
-"""Sandbox: simulated actions and simulated messages to teams (French)."""
+"""Sandbox: simulated actions and simulated messages to teams (English)."""
 from __future__ import annotations
 
 from sentinelle.models import Decision
@@ -9,11 +9,11 @@ def action_text(d: Decision) -> str:
     if d.action == "rollback":
         to = d.target.get("to_version")
         if to:
-            return f"Retour arrière de {svc} vers {to} lancé (bac à sable)."
-        return f"Retour arrière de {svc} lancé (bac à sable)."
+            return f"Rollback of {svc} to {to} started (sandbox)."
+        return f"Rollback of {svc} started (sandbox)."
     if d.action == "scale_up":
-        return f"Montée en charge de {svc} lancée (bac à sable)."
-    return f"Aucune action sur {svc} (bac à sable)."
+        return f"Scale-up of {svc} started (sandbox)."
+    return f"No action on {svc} (sandbox)."
 
 
 def build_messages(d: Decision) -> list[dict[str, str]]:
@@ -22,8 +22,8 @@ def build_messages(d: Decision) -> list[dict[str, str]]:
     out = []
     for name in d.notify:
         if "support" in name.lower():
-            text = (f"Incident sur {svc} en cours de correction. {base} "
-                    "Prévenez les clients concernés si besoin.")
+            text = (f"Incident on {svc} being fixed. {base} "
+                    "Notify affected customers if needed.")
         else:
             text = base
         out.append({"to": name, "text": text})

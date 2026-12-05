@@ -11,9 +11,9 @@ from sentinelle.models import (Band, Cause, CritiqueVerdict, Decision, Evidence,
                                METRIC_UNITS)
 
 FLOOR = {"error_rate": 0.01, "p95_ms": 20.0, "rps": 1.0}
-TEAMS = {"payment": "paiement", "cart": "panier", "frontend": "front", "checkout": "commande",
-         "product-catalog": "catalogue", "currency": "devises", "shipping": "livraison",
-         "recommendation": "recommandation", "ad": "publicité"}
+TEAMS = {"payment": "payments", "cart": "cart", "frontend": "frontend", "checkout": "checkout",
+         "product-catalog": "catalog", "currency": "currency", "shipping": "shipping",
+         "recommendation": "recommendations", "ad": "ads"}
 
 
 # ------------------------------------------------------------------ helpers
@@ -42,11 +42,11 @@ def scan_sql(incident_ts, service: str | None = None) -> str:
 
 
 def team_names(service: str, action: str, metric: str) -> list[str]:
-    out = [f"équipe {TEAMS.get(service, service)}"]
+    out = [f"{TEAMS.get(service, service)} team"]
     if action == "scale_up":
-        out.append("équipe infrastructure")
+        out.append("infrastructure team")
     if metric == "error_rate" or service in ("payment", "checkout", "frontend"):
-        out.append("support client")
+        out.append("customer support")
     return out
 
 
@@ -115,8 +115,8 @@ async def propose(env: AgentEnv, revise_with: tuple[Decision, CritiqueVerdict] |
     # 1. confirm the metric is out of band
     await env.advance(1)
     await env.say("orchestrator", 1, "thought",
-                  f"{inc.service} : {inc.metric} = {fmt(inc.metric, inc.value)}, hors de la fourchette de Timestral "
-                  f"({fmt(inc.metric, inc.band.q10)} à {fmt(inc.metric, inc.band.q90)}, score {inc.score:.2f}). Je vérifie dans les données.")
+                  f"{inc.service}: {inc.metric} = {fmt(inc.metric, inc.value)}, outside the Timestral band "
+                  f"({fmt(inc.metric, inc.band.q10)} to {fmt(inc.metric, inc.band.q90)}, score {inc.score:.2f}). Checking the data.")
     res = await env.call("orchestrator", 1, "run_sql", {"query": scan_sql(inc.ts, inc.service)})
     A.ev(res)
 
@@ -141,10 +141,10 @@ async def propose(env: AgentEnv, revise_with: tuple[Decision, CritiqueVerdict] |
     root = max(cands, key=lambda s: (s in changed, cands[s][1]))
     A.root, A.metric = root, cands[root][0]
     others = [s for s in cands if s != root]
-    why = "un changement récent le précède" if root in changed else "c'est la dégradation relative la plus forte"
+    why = "a recent change precedes it" if root in changed else "it has the strongest relative degradation"
     await env.say("orchestrator", 2, "thought",
-                  f"Services dégradés : {', '.join(f'{s} ({cands[s][0]})' for s in cands)}. "
-                  f"Service racine : {root} ({why})" + (f" ; {', '.join(others)} semble en aval." if others else "."))
+                  f"Degraded services: {', '.join(f'{s} ({cands[s][0]})' for s in cands)}. "
+                  f"Root service: {root} ({why})" + (f"; {', '.join(others)} looks downstream." if others else "."))
     A.rps_ratio = _rps_ratio(A.scan, root)
 
     # 3. slice
@@ -161,7 +161,7 @@ async def propose(env: AgentEnv, revise_with: tuple[Decision, CritiqueVerdict] |
         prev = [s for s in A.vstats[1:] if s["share"] > 0]
         A.prev_version = str(max(prev, key=lambda s: s["share"])["value"]) if prev else None
         await env.say("orchestrator", 3, "thought",
-                      f"La version {top['value']} porte {top['share_of_delta'] * 100:.0f} % de la dégradation de {A.metric}.")
+                      f"Version {top['value']} carries {top['share_of_delta'] * 100:.0f}% of the {A.metric} degradation.")
 
     # 4. recent changes on the root service
     await env.advance(4)
@@ -188,7 +188,7 @@ async def propose(env: AgentEnv, revise_with: tuple[Decision, CritiqueVerdict] |
     else:
         action = "do_nothing"
     d = await build_decision(env, A, action)
-    await env.say("orchestrator", 5, "proposal", f"Je propose : {d.headline}")
+    await env.say("orchestrator", 5, "proposal", f"I propose: {d.headline}")
     return d
 
 
@@ -198,13 +198,13 @@ async def _revise(env: AgentEnv, prev: Decision, verdict: CritiqueVerdict) -> De
     top_share = A.vstats[0]["share_of_delta"] if A.vstats else 0.0
     if prev.action == "rollback" and A.deploy and top_share >= 0.6 and counter and counter.action == "scale_up":
         await env.say("orchestrator", 5, "proposal",
-                      f"Je maintiens : la version {A.top_version} porte {top_share * 100:.0f} % de la dégradation et son déploiement précède l'incident. "
+                      f"I stand by it: version {A.top_version} carries {top_share * 100:.0f}% of the degradation and its deploy precedes the incident. "
                       f"{prev.headline}")
         return prev
     if counter is not None:
-        await env.say("orchestrator", 5, "proposal", f"J'accepte la contre-proposition du Critique : {counter.headline}")
+        await env.say("orchestrator", 5, "proposal", f"I accept the Critic's counter-proposal: {counter.headline}")
         return counter
-    await env.say("orchestrator", 5, "proposal", f"Je maintiens ma proposition : {prev.headline}")
+    await env.say("orchestrator", 5, "proposal", f"I keep my proposal: {prev.headline}")
     return prev
 
 
@@ -217,29 +217,29 @@ async def build_decision(env: AgentEnv, A: Analysis, action: str, condition: str
     A.ev(i)
     band: Band = i["band"]
     label = i["extra"]["label"]
-    saved = "paiements sauvés" if root == "payment" else "requêtes sauvées"
+    saved = "payments saved" if root == "payment" else "requests saved"
     rng = ForecastRange(service=root, metric=metric, horizon_minutes=60, if_nothing=f["band"], unit=METRIC_UNITS[metric])
     impact = Impact(label=label, if_nothing=band, saved_if_action=band if action != "do_nothing" else None)
     if action == "rollback" and A.deploy:
-        target = {"service": root, "to_version": A.prev_version or "précédente"}
+        target = {"service": root, "to_version": A.prev_version or "previous"}
         cause = Cause(service=root, dimension="version", value=A.top_version, change=A.deploy.get("detail"),
-                      summary=f"La version {A.top_version} de {root} porte l'essentiel de la dégradation de {metric}.")
-        headline = f"Revenir à {root} {target['to_version']} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
+                      summary=f"Version {A.top_version} of {root} carries most of the {metric} degradation.")
+        headline = f"Roll {root} back to {target['to_version']}: ~{band.q50:.0f} {saved} per hour (q90: {band.q90:.0f})"
     elif action == "rollback":
-        target = {"service": root, "config": "précédente"}
+        target = {"service": root, "config": "previous"}
         cause = Cause(service=root, dimension="config", change=(A.config or {}).get("detail"),
-                      summary=f"Un changement de configuration de {root} précède la dégradation de {metric}.")
-        headline = f"Revenir à la config précédente de {root} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
+                      summary=f"A configuration change on {root} precedes the {metric} degradation.")
+        headline = f"Roll {root} back to its previous config: ~{band.q50:.0f} {saved} per hour (q90: {band.q90:.0f})"
     elif action == "scale_up":
         target = {"service": root, "capacity": "+50%"}
         cause = Cause(service=root, dimension="traffic",
-                      summary=f"Le trafic de {root} est ×{A.rps_ratio:.1f} par rapport à l'heure d'avant, sans changement qui l'explique.")
-        headline = (f"Ajouter de la capacité sur {root} : trafic ×{A.rps_ratio:.1f}, jusqu'à ~{band.q50:.0f} {label.replace(' par heure', '')} "
-                    f"évitées par heure (q90 : {band.q90:.0f})")
+                      summary=f"{root} traffic is ×{A.rps_ratio:.1f} versus the previous hour, with no change to explain it.")
+        headline = (f"Add capacity to {root}: traffic ×{A.rps_ratio:.1f}, up to ~{band.q50:.0f} {label.replace(' per hour', '')} "
+                    f"avoided per hour (q90: {band.q90:.0f})")
     else:
         target = {"service": root}
-        cause = Cause(service=root, dimension="unknown", summary=f"Aucune cause claire sur {root}.")
-        headline = f"Ne rien faire pour l'instant : {root} {metric} prévu à {fmt(metric, f['band'].q50)} dans 1 h"
+        cause = Cause(service=root, dimension="unknown", summary=f"No clear cause on {root}.")
+        headline = f"Do nothing for now: {root} {metric} forecast at {fmt(metric, f['band'].q50)} in 1 h"
     conf = {"rollback": 0.8, "scale_up": 0.7, "do_nothing": 0.4}[action]
     return Decision(action=action, target=target, condition=condition, cause=cause, range=rng, impact=impact,  # type: ignore[arg-type]
                     evidence=list(A.evidence)[-8:], notify=team_names(root, action, metric), headline=headline,
@@ -250,7 +250,7 @@ async def build_decision(env: AgentEnv, A: Analysis, action: str, condition: str
 async def review(env: AgentEnv, decision: Decision) -> CritiqueVerdict:
     inc = env.incident
     svc, metric = decision.cause.service, decision.range.metric
-    await env.say("critic", 6, "thought", f"Je recalcule avec les chiffres : trafic et versions de {svc}.")
+    await env.say("critic", 6, "thought", f"Recomputing from the numbers: {svc} traffic and versions.")
     res = await env.call("critic", 6, "run_sql", {"query": scan_sql(inc.ts, svc)})
     scan = {(r["service"], r["metric"]): r for r in res["rows"]}
     ratio = _rps_ratio(scan, svc)
@@ -259,8 +259,8 @@ async def review(env: AgentEnv, decision: Decision) -> CritiqueVerdict:
     stats = version_stats(vs["rows"], metric, base)
     similar = versions_similar(stats)
     hi = ratio >= 2
-    deg_txt = ", ".join(f"{s['value']} : {fmt(metric, s['inc'])} contre {fmt(metric, s['base'])}" for s in stats[:3]) or "n/d"
-    facts = f"trafic de {svc} ×{ratio:.1f} par rapport à l'heure d'avant ; {metric} par version : {deg_txt}"
+    deg_txt = ", ".join(f"{s['value']}: {fmt(metric, s['inc'])} vs {fmt(metric, s['base'])}" for s in stats[:3]) or "n/a"
+    facts = f"{svc} traffic ×{ratio:.1f} versus the previous hour; {metric} by version: {deg_txt}"
     ev = [Evidence(sql=res.get("sql"), finding=res["summary"]), Evidence(sql=vs.get("sql"), finding=vs["summary"])]
 
     def mk(verdict: str, reason: str, counter_action: str | None = None, cond: str | None = None) -> CritiqueVerdict:
@@ -270,29 +270,29 @@ async def review(env: AgentEnv, decision: Decision) -> CritiqueVerdict:
     if decision.action == "rollback" and decision.cause.dimension == "version":
         if hi and similar:
             return await _with_counter(env, A, "disagree", "scale_up",
-                                       f"Je ne suis pas d'accord : {facts}. Les autres versions se dégradent presque autant : "
-                                       f"la cause est la charge, pas la version. Un retour en arrière ne réglera pas le problème.")
+                                       f"I disagree: {facts}. The other versions degrade almost as much: "
+                                       f"load is the cause. A rollback will not fix it.")
         if hi or similar:
-            cond = "Ajouter de la capacité maintenant ; revenir en arrière si la p95 ne baisse pas en 10 minutes"
+            cond = "Add capacity now; roll back if p95 does not drop within 10 minutes"
             return await _with_counter(env, A, "compromise", "scale_up",
-                                       f"Preuves mitigées : {facts}. " + ("Le trafic est très haut." if hi else "Les autres versions se dégradent aussi."),
+                                       f"Mixed evidence: {facts}. " + ("Traffic is very high." if hi else "The other versions degrade too."),
                                        cond)
-        return mk("agree", f"D'accord : {facts}. La dégradation est propre à cette version, pas à la charge.")
+        return mk("agree", f"Agreed: {facts}. The degradation belongs to this version, not to load.")
     if decision.action == "rollback":
         if hi:
-            cond = "Revenir à la config précédente ; ajouter de la capacité si la mesure ne revient pas en 10 minutes"
-            return await _with_counter(env, A, "compromise", "rollback", f"Preuves mitigées : {facts}. Le trafic est aussi très haut.", cond)
-        return mk("agree", f"D'accord : {facts}. Le trafic est normal, la config est la piste.")
+            cond = "Roll back to the previous config; add capacity if the reading does not recover within 10 minutes"
+            return await _with_counter(env, A, "compromise", "rollback", f"Mixed evidence: {facts}. Traffic is also very high.", cond)
+        return mk("agree", f"Agreed: {facts}. Traffic is normal, the config is the lead.")
     if decision.action == "scale_up":
         if hi:
-            return mk("agree", f"D'accord : {facts}. Le trafic justifie plus de capacité.")
+            return mk("agree", f"Agreed: {facts}. Traffic justifies more capacity.")
         return await _with_counter(env, A, "disagree", "do_nothing",
-                                   f"Je ne suis pas d'accord : {facts}. Le trafic n'a pas doublé, la capacité n'est pas le levier.")
+                                   f"I disagree: {facts}. Traffic has not doubled, capacity is not the lever.")
     # do_nothing
     if max((s["deg"] for s in stats), default=0) > 0.58 or hi:
-        return mk("compromise", f"Je nuance : {facts}. La dégradation persiste ; surveiller et revoir dans 10 minutes.",
-                  cond="Revoir la situation dans 10 minutes")
-    return mk("agree", f"D'accord : {facts}. Rien d'anormal à corriger.")
+        return mk("compromise", f"With a caveat: {facts}. The degradation persists; watch it and review in 10 minutes.",
+                  cond="Review the situation in 10 minutes")
+    return mk("agree", f"Agreed: {facts}. Nothing abnormal to fix.")
 
 
 async def _with_counter(env: AgentEnv, A: Analysis | None, verdict: str, action: str, reason: str,
@@ -308,7 +308,7 @@ async def decide(env: AgentEnv, decision: Decision, critique: CritiqueVerdict) -
     A: Analysis | None = env.state.get("analysis")
     inc = env.incident
     svc, metric = decision.cause.service, decision.range.metric
-    await env.say("judge", 7, "thought", "Je pèse les deux jeux de preuves avec les chiffres.")
+    await env.say("judge", 7, "thought", "Weighing both sets of evidence against the numbers.")
     res = await env.call("judge", 7, "run_sql", {"query": scan_sql(inc.ts, svc)})
     scan = {(r["service"], r["metric"]): r for r in res["rows"]}
     ratio = _rps_ratio(scan, svc)
@@ -317,18 +317,18 @@ async def decide(env: AgentEnv, decision: Decision, critique: CritiqueVerdict) -
     similar, hi = versions_similar(stats), ratio >= 2
     top_share = stats[0]["share_of_delta"] if stats else 0.0
     if A is None:
-        await env.say("judge", 7, "verdict", "Pas d'analyse disponible : je retiens la proposition initiale.")
+        await env.say("judge", 7, "verdict", "No analysis available: I keep the initial proposal.")
         return decision
     if hi and similar:
         final = await build_decision(env, A, "scale_up", agent="judge", step=7)
-        why = (f"Le trafic de {svc} est ×{ratio:.1f} et les autres versions se dégradent presque autant "
-               f"(la version {stats[0]['value']} ne porte que {top_share * 100:.0f} % du delta) : la charge explique la panne.")
+        why = (f"{svc} traffic is ×{ratio:.1f} and the other versions degrade almost as much "
+               f"(version {stats[0]['value']} carries only {top_share * 100:.0f}% of the delta): load explains the outage.")
     elif A.deploy and top_share >= 0.8 and not hi:
         final = await build_decision(env, A, "rollback", agent="judge", step=7)
-        why = f"La version {A.top_version} porte {top_share * 100:.0f} % du delta et le trafic est normal (×{ratio:.1f})."
+        why = f"Version {A.top_version} carries {top_share * 100:.0f}% of the delta and traffic is normal (×{ratio:.1f})."
     else:
         base = critique.counter or decision
-        final = base.model_copy(update={"condition": critique.condition or "Revoir la mesure dans 10 minutes ; changer d'action si elle ne baisse pas"})
-        why = f"Preuves partagées (trafic ×{ratio:.1f}, version {stats[0]['value'] if stats else 'n/d'} à {top_share * 100:.0f} % du delta) : je retiens l'action sous condition."
-    await env.say("judge", 7, "verdict", f"Verdict : {final.headline}. {why}")
+        final = base.model_copy(update={"condition": critique.condition or "Check the reading again in 10 minutes; change the action if it does not drop"})
+        why = f"Split evidence (traffic ×{ratio:.1f}, version {stats[0]['value'] if stats else 'n/a'} at {top_share * 100:.0f}% of the delta): I keep the action with a condition."
+    await env.say("judge", 7, "verdict", f"Verdict: {final.headline}. {why}")
     return final

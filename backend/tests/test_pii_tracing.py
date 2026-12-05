@@ -10,7 +10,7 @@ SECRET = "client a@b.fr depuis 10.0.0.12, session_id=s9"
 
 
 def test_ipv6_full_and_compressed():
-    assert pii.mask("ip 2001:0db8:85a3:0000:0000:8a2e:0370:7334 ko") == "ip [IP_MASQUÉE] ko"
+    assert pii.mask("ip 2001:0db8:85a3:0000:0000:8a2e:0370:7334 ko") == "ip [IP_MASKED] ko"
     assert "fe80" not in pii.mask("ip fe80::1")
     assert "2001" not in pii.mask("vers 2001:db8::8a2e:370:7334")
 
@@ -68,4 +68,4 @@ def test_nothing_reaches_langfuse_unmasked():
     sent = json.dumps(lf.log[1:], ensure_ascii=False, default=str)  # lf.log[0] : la racine fictive, créée hors du wrapper
     for raw in ("a@b.fr", "10.0.0.12", "s9"):
         assert raw not in sent
-    assert "[EMAIL_MASQUÉ]" in sent
+    assert "[EMAIL_MASKED]" in sent

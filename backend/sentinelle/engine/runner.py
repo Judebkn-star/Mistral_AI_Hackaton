@@ -78,7 +78,7 @@ class Engine:
         self.sim_cur: datetime | None = None             # last replayed bucket
         self.tick_count = 0
         self._watch: dict[str, dict] = {}                # investigation_id -> {service, metric, ok}
-        self._freeze: dict[str, datetime] = {}           # service -> last bucket before its outage
+        self._freeze: dict[str, tuple[datetime, str]] = {}  # service -> (last bucket before its outage, incident service)
         self._task: asyncio.Task | None = None
         self._inv_task: asyncio.Task | None = None
         self._lock = asyncio.Lock()
@@ -173,8 +173,8 @@ class Engine:
         s = self.settings
         base = self.sim_cur or (self.sim_start - STEP)
         # Services with an open incident keep a band forecast from before the outage.
-        self._freeze = {k: v for k, v in self._freeze.items() if k in self.active_incidents}
-        kw = {"frozen": dict(self._freeze)} if self._freeze else {}
+        self._freeze = {k: v for k, v in self._freeze.items() if v[1] in self.active_incidents}
+        kw = {"frozen": {k: v[0] for k, v in self._freeze.items()}} if self._freeze else {}
         res = await self.db(self.deps.refresh_forecasts, self.store, self.forecaster,
                             base, s.forecast_horizon_steps, **kw)
         if not res:
@@ -217,6 +217,9 @@ class Engine:
         for inc in incidents or []:
             if inc.service in self.active_incidents:
                 continue
+            owner = self._freeze.get(inc.service, (None, None))[1]
+            if owner in self.active_incidents:
+                continue  # a downstream symptom of an open incident, not a new incident
             await self._new_incident(inc)
 
     async def _new_incident(self, inc: Incident) -> None:
@@ -224,7 +227,11 @@ class Engine:
             log.info("investigation already running, deferring incident %s (%s)", inc.incident_id, inc.service)
             return
         self.active_incidents[inc.service] = inc.incident_id
-        self._freeze[inc.service] = inc.ts - STEP  # last bucket before the first out-of-band point
+        # Freeze the band of the incident service and of every service out of band with it (a downstream
+        # symptom such as checkout), from the last bucket before the outage: no refresh absorbs it.
+        t_freeze = inc.ts - STEP
+        for svc in {inc.service} | {p["service"] for p in self.last_points if p.get("out")}:
+            self._freeze.setdefault(svc, (t_freeze, inc.service))
         try:
             await self.db(self.store.insert, "anomalies", [{
                 "detected_at": inc.detected_at, "ts": inc.ts, "service": inc.service,
@@ -351,8 +358,8 @@ class Engine:
                                              "sandbox": True, "fixed": fixed, "messages": msgs})
             text = sandbox.action_text(dec)
             if not fixed and dec.action != "do_nothing":
-                text += (" Elle n'a corrigé aucune panne active (mauvais service ou mauvaise action) : "
-                         "la panne continue.")
+                text += (" It fixed no active outage (wrong service or wrong action): "
+                         "the outage goes on.")
             am = AgentMessage(investigation_id=investigation_id, agent="system", step=8, kind="action",
                               text=text, ts=_now())
             inv.messages.append(am)

@@ -59,15 +59,23 @@ export default function AlertBars() {
   const wrap = useRef<HTMLDivElement>(null);
   const labels = useRef<(HTMLElement | null)[]>([]);
   const [active, setActive] = useState(false);
+  const [visible, setVisible] = useState(false);
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setActive(true), { threshold: 0.4 });
+    // active: the bars grew once. visible: the canvas only draws while it is on screen.
+    const io = new IntersectionObserver(
+      ([e]) => {
+        setVisible(e.isIntersecting);
+        if (e.intersectionRatio >= 0.4) setActive(true);
+      },
+      { threshold: [0, 0.4] },
+    );
     wrap.current && io.observe(wrap.current);
     return () => io.disconnect();
   }, []);
   return (
     <div ref={wrap} className="relative h-[380px] overflow-hidden rounded-[20px] border border-line bg-[radial-gradient(ellipse_at_50%_110%,#2b2723,#14120f_70%)]">
-      <Canvas dpr={[1, 2]} camera={{ position: [0, 2.2, 9.5], fov: 38 }} onCreated={({ camera }) => camera.lookAt(0, 0.9, 0)} frameloop={reduced && !active ? "demand" : "always"}>
+      <Canvas dpr={[1, 2]} camera={{ position: [0, 2.2, 9.5], fov: 38 }} onCreated={({ camera }) => camera.lookAt(0, 0.9, 0)} frameloop={!visible ? "never" : reduced && !active ? "demand" : "always"}>
         <ambientLight intensity={0.75} />
         <directionalLight position={[3, 6, 4]} intensity={2.2} />
         <Bars active={active} labels={labels} />

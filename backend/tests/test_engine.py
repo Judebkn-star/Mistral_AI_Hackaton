@@ -132,7 +132,7 @@ def test_unfixed_action_never_resolves():
             assert done and done[0].data["fixed"] is False
             assert not any(e.type == "resolved" for e in evs)
             assert eng.investigations["inv1"].status != "resolved"
-            assert "corrigé aucune panne" in eng.investigations["inv1"].messages[-1].text
+            assert "fixed no active outage" in eng.investigations["inv1"].messages[-1].text
             await eng.inject("payment_v23")
             assert "payment" not in eng.active_incidents
         finally:

@@ -6,15 +6,15 @@ from sentinelle.agents.llm_agent import METHOD, fill_tools, incident_brief, run_
 from sentinelle.models import CritiqueVerdict, Decision
 
 MAX_CALLS = 3
-SYSTEM = ("Tu es le Critique de Sentinelle. Tu contre-vérifies la proposition de l'Orchestrateur avec tes propres appels d'outils "
-          "(3 au plus) et des chiffres : trafic (rps) contre l'heure d'avant, dégradation par version, changements récents. "
-          "Tous les chiffres viennent des outils. Réponds en français par un JSON CritiqueVerdict : "
-          '{"verdict": "agree|compromise|disagree", "reason": "<français, avec chiffres>", "counter": <Decision ou null>, "condition": <texte ou null>}. '
-          "Désaccord : fournis counter (une Decision complète, même structure que celle de l'Orchestrateur). "
-          "Compromis : counter = l'action sous condition, et condition renseignée (ex. « Ajouter de la capacité maintenant ; revenir en arrière "
-          "si la p95 ne baisse pas en 10 minutes »). Accord : counter et condition à null. "
-          "Un retour en arrière ne répare pas une hausse de trafic ; si rps est x2 ou plus et que la dégradation est similaire sur toutes les versions, "
-          "contre-propose scale_up.")
+SYSTEM = ("You are the Sentinelle Critic. You cross-check the Orchestrator's proposal with your own tool calls "
+          "(3 at most) and numbers: traffic (rps) versus the previous hour, degradation by version, recent changes. "
+          "Every number comes from the tools. Answer in English with a CritiqueVerdict JSON: "
+          '{"verdict": "agree|compromise|disagree", "reason": "<English, with numbers>", "counter": <Decision or null>, "condition": <text or null>}. '
+          "Disagreement: provide counter (a full Decision, same structure as the Orchestrator's). "
+          "Compromise: counter = the action under a condition, with condition filled in (e.g. \"Add capacity now; roll back "
+          "if p95 does not drop within 10 minutes\"). Agreement: counter and condition set to null. "
+          "A rollback does not fix a traffic increase; if rps is x2 or more and the degradation is similar on every version, "
+          "counter-propose scale_up.")
 
 
 async def review(env: AgentEnv, decision: Decision) -> CritiqueVerdict:
@@ -23,6 +23,6 @@ async def review(env: AgentEnv, decision: Decision) -> CritiqueVerdict:
             d["counter"] = await fill_tools(env, d["counter"], "critic", 6)
         return d
 
-    user = incident_brief(env) + "\nProposition à contre-vérifier : " + decision.model_dump_json()
+    user = incident_brief(env) + "\nProposal to cross-check: " + decision.model_dump_json()
     return await run_llm_agent(env, "critic", 6, env.settings.mistral_model_small, SYSTEM, user, MAX_CALLS,
                                CritiqueVerdict, prepare=prepare)

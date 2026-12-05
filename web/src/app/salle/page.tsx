@@ -27,12 +27,22 @@ export default function SallePage() {
 
   const points = s.series[`${service}:${metric}`] ?? [];
   const busy = !!s.injecting || inv?.status === "running";
+  // Same rule as the back's detection: 2 readings outside the band in a row, or the service of the open
+  // investigation. One noisy point never paints a service as "incident".
+  const openService = inv && (inv.status === "running" || inv.status === "awaiting_approval") ? inv.incident.service : null;
   const status = useMemo(
     () =>
       Object.fromEntries(
-        SERVICES.map((sv) => [sv, METRICS.some((m) => s.series[`${sv}:${m}`]?.at(-1)?.out)]),
+        SERVICES.map((sv) => [
+          sv,
+          sv === openService ||
+            METRICS.some((m) => {
+              const pts = s.series[`${sv}:${m}`] ?? [];
+              return pts.length >= 2 && !!pts.at(-1)?.out && !!pts.at(-2)?.out;
+            }),
+        ]),
       ) as Record<string, boolean>,
-    [s.series],
+    [s.series, openService],
   );
 
   return (

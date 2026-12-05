@@ -81,7 +81,7 @@ async def services(request: Request):
 async def series(request: Request, service: str, metric: str, hours: float = Query(6, gt=0, le=48)):
     eng = get_engine(request)
     if metric not in METRIC_UNITS:
-        raise HTTPException(422, "métrique inconnue")
+        raise HTTPException(422, "unknown metric")
     q = eng.deps.queries
     end = eng.sim_now()
     start = end - timedelta(hours=hours)
@@ -105,7 +105,7 @@ async def inject(request: Request, body: dict = Body(...)):
     eng = get_engine(request)
     scenario = body.get("scenario")
     if scenario not in SCENARIOS:
-        raise HTTPException(422, "scénario inconnu")
+        raise HTTPException(422, "unknown scenario")
     return await eng.inject(scenario)
 
 
@@ -124,7 +124,7 @@ async def investigations(request: Request):
 async def investigation(request: Request, iid: str):
     inv = get_engine(request).investigations.get(iid)
     if inv is None:
-        raise HTTPException(404, "enquête inconnue")
+        raise HTTPException(404, "unknown investigation")
     return inv.model_dump(mode="json")
 
 
@@ -132,11 +132,11 @@ async def investigation(request: Request, iid: str):
 async def approve(request: Request, iid: str, body: dict = Body(...)):
     answer = body.get("answer")
     if answer not in ("yes", "no"):
-        raise HTTPException(422, "réponse attendue : yes ou no")
+        raise HTTPException(422, "expected answer: yes or no")
     try:
         status = await get_engine(request).approve(iid, answer)
     except KeyError:
-        raise HTTPException(404, "enquête inconnue")
+        raise HTTPException(404, "unknown investigation")
     return {"status": status}
 
 
@@ -245,19 +245,19 @@ def build_numbers(backtest, ev) -> list[dict]:
         if dur is not None:
             parts.append(_fmt(dur, " s", 0))
         cd = " · ".join(parts)
-    saved_detail = "Paiements évités en échec grâce à l'action validée, estimation."
+    saved_detail = "Failed payments avoided thanks to the approved action, estimate."
     if isinstance(backtest, dict) and isinstance(backtest.get("payments_saved"), dict):
         ps = backtest["payments_saved"]
         if isinstance(ps.get("q10"), (int, float)) and isinstance(ps.get("q90"), (int, float)) and ps.get("q90", 0) > 0:
-            saved_detail = f"Prévu sans action : q50 {_fmt(ps.get('q50'), '', 0)} (q10 {_fmt(ps['q10'], '', 0)} – q90 {_fmt(ps['q90'], '', 0)})."
+            saved_detail = f"Forecast without action: q50 {_fmt(ps.get('q50'), '', 0)} (q10 {_fmt(ps['q10'], '', 0)} – q90 {_fmt(ps['q90'], '', 0)})."
     return [
-        {"key": "lead_time", "label": "Avance sur la panne", "value": _fmt(lead, " min", 0),
-         "detail": "Délai entre l'alerte de Sentinelle et la panne visible, sur la fenêtre jamais vue."},
-        {"key": "cause_found", "label": "Cause trouvée", "value": cause_val,
-         "detail": f"Sur {n_runs} enquêtes évaluées." if n_runs is not None else "Sur les enquêtes évaluées."},
-        {"key": "cost_duration", "label": "Coût et durée d'une enquête", "value": cd,
-         "detail": "Moyenne par enquête, de la détection à la proposition."},
-        {"key": "payments_saved", "label": "Paiements sauvés", "value": _fmt(saved, "", 0),
+        {"key": "lead_time", "label": "Lead over the outage", "value": _fmt(lead, " min", 0),
+         "detail": "Time between the Sentinelle alert and the visible outage, on a window it had never seen."},
+        {"key": "cause_found", "label": "Cause found", "value": cause_val,
+         "detail": f"Over {n_runs} evaluated investigations." if n_runs is not None else "Over the evaluated investigations."},
+        {"key": "cost_duration", "label": "Cost and duration of one investigation", "value": cd,
+         "detail": "Average per investigation, from detection to proposal."},
+        {"key": "payments_saved", "label": "Payments saved", "value": _fmt(saved, "", 0),
          "detail": saved_detail},
     ]
 

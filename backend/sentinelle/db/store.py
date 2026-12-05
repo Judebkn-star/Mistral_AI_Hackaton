@@ -125,34 +125,34 @@ def guard_sql(sql: str, max_limit: int = 200) -> str:
     """Raise StoreError unless sql is a safe SELECT on allowed tables; returns sql with LIMIT."""
     s = sql.strip().rstrip(";").strip()
     if ";" in s:
-        raise StoreError("Une seule requête SELECT est autorisée.")
+        raise StoreError("Only one SELECT query is allowed.")
     if re.search(r"--|/\*", s):
-        raise StoreError("Commentaires SQL interdits.")
+        raise StoreError("SQL comments are not allowed.")
     head = s.lstrip("( \n\t").split(None, 1)[0].lower() if s else ""
     if head not in ("select", "with"):
-        raise StoreError("Seules les requêtes SELECT/WITH sont autorisées.")
+        raise StoreError("Only SELECT/WITH queries are allowed.")
     # strip string literals before keyword checks
     bare = re.sub(r"'(?:[^'\\]|\\.)*'", "''", s)
     m = _FORBIDDEN.search(bare)
     if m:
-        raise StoreError(f"Mot-clé interdit : {m.group(1)}")
+        raise StoreError(f"Forbidden keyword: {m.group(1)}")
     ctes = {c.lower() for c in re.findall(r"\b(\w+)\s+as\s*\(", bare, re.I)}
     refs = _TABLE_REF.findall(bare) + _from_list_refs(bare)
     if not refs:
-        raise StoreError("Aucune table lue.")
+        raise StoreError("No table read.")
     for ref in refs:
         t = ref.replace("`", "").replace('"', "")
         parts = t.split(".")
         if len(parts) == 2:
             if parts[0].lower() != "sentinelle":
-                raise StoreError(f"Base interdite : {parts[0]}")
+                raise StoreError(f"Forbidden database: {parts[0]}")
             name = parts[1]
         else:
             name = parts[0]
             if name.lower() in ctes:
                 continue
         if name.lower() not in ALLOWED_TABLES:
-            raise StoreError(f"Table interdite : {name}")
+            raise StoreError(f"Forbidden table: {name}")
     if not re.search(r"\blimit\s+\d+\s*(offset\s+\d+)?\s*$", bare, re.I):
         s += f" LIMIT {max_limit}"
     return s
@@ -204,12 +204,12 @@ class ChdbStore:
 
     def command(self, sql: str) -> None:
         if self.readonly:
-            raise StoreError("Store en lecture seule.")
+            raise StoreError("Read-only store.")
         self._run(sql, "TabSeparated")
 
     def insert(self, table: str, rows: list[dict]) -> None:
         if self.readonly:
-            raise StoreError("Store en lecture seule.")
+            raise StoreError("Read-only store.")
         if not rows:
             return
         if "." not in table:
@@ -234,10 +234,10 @@ class GuardedStore:
         return self.inner.query(guard_sql(format_sql(sql, params)))
 
     def command(self, sql: str) -> None:
-        raise StoreError("Store en lecture seule.")
+        raise StoreError("Read-only store.")
 
     def insert(self, table: str, rows: list[dict]) -> None:
-        raise StoreError("Store en lecture seule.")
+        raise StoreError("Read-only store.")
 
 
 # ---------------------------------------------------------------- ClickHouse Cloud
