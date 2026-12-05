@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinelle · pitch · Ahead of Time, Albert School</title>
+<link rel="icon" href="img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#141416; --panel:#1b1b1e; --line:#2c2c30; --ink:#f6f5ee; --muted:#9a9a94;
+  --y1:#ffd800; --y2:#ffaf00; --o1:#ff8205; --o2:#fa500f; --r1:#e10500; --red:#ff3326; --blk:#ffa200;
+  --ch:#faff69; --green:#3ccf7e;
+  --sans:-apple-system,"SF Pro Display","Inter",system-ui,sans-serif; --mono:"Space Mono",Menlo,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#0c0c0d;overflow:hidden;color:var(--ink);font-family:var(--sans)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;background:var(--bg);overflow:hidden}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:240px 100%;opacity:.7}
+.stripe{position:absolute;top:0;left:0;right:0;height:12px;display:flex;z-index:5}.stripe i{flex:1}
+.stripe i:nth-child(1){background:var(--y1)}.stripe i:nth-child(2){background:var(--y2)}.stripe i:nth-child(3){background:var(--o1)}.stripe i:nth-child(4){background:var(--o2)}.stripe i:nth-child(5){background:var(--r1)}
+
+/* slides */
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;padding:150px 160px 120px}
+.slide.on{opacity:1;visibility:visible}
+.eyebrow{font-family:var(--mono);font-size:26px;letter-spacing:.08em;text-transform:uppercase;color:var(--o1)}
+h1,h2{font-weight:500;letter-spacing:-.025em;line-height:1.02}
+h1{font-size:150px}h2{font-size:92px;margin-top:22px}
+.lead{font-size:38px;color:var(--muted);line-height:1.35;margin-top:30px;max-width:1300px}
+em{font-style:normal;color:var(--o1)}
+.mono{font-family:var(--mono)}
+.foot{position:absolute;left:160px;bottom:56px;font-family:var(--mono);font-size:20px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+/* entrance animations: stepped, pixel-like. Started when the slide gets .on */
+.a{opacity:0}
+.on .a{animation:up .7s steps(7) both;animation-delay:var(--d,0s)}
+.on .a.pop{animation-name:pop}.on .a.fade{animation-name:fade}.on .a.left{animation-name:left}
+@keyframes up{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes left{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
+
+/* pixel blocks */
+.blk{position:absolute;bottom:0}
+.on .blk{animation:rise .9s steps(6) both;animation-delay:var(--d,0s)}
+@keyframes rise{from{transform:translateY(110%)}to{transform:none}}
+.diamond{position:absolute;background:var(--red);transform:rotate(45deg)}
+.on .diamond{animation:bob 1.4s steps(3) infinite alternate}
+@keyframes bob{to{transform:rotate(45deg) translate(-14px,-14px)}}
+.px{image-rendering:pixelated;shape-rendering:crispEdges}
+.blink{animation:blink 1.1s steps(2) infinite}@keyframes blink{50%{opacity:.15}}
+.walk{animation:walk 12s steps(48) infinite}@keyframes walk{from{transform:translateX(0)}to{transform:translateX(1500px)}}
+.hop{animation:hop .5s steps(2) infinite alternate}@keyframes hop{to{transform:translateY(-10px)}}
+
+/* pixel transition overlay */
+#wipe{position:absolute;inset:0;display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(9,1fr);pointer-events:none;z-index:50}
+#wipe i{opacity:0}
+#wipe.go i{animation:cell .62s steps(1) both;animation-delay:var(--d)}
+@keyframes cell{0%{opacity:0}15%{opacity:1}75%{opacity:1}100%{opacity:0}}
+
+/* hud */
+#hud{position:absolute;left:0;right:0;bottom:0;height:8px;display:flex;gap:4px;padding:0 4px;z-index:60}
+#hud i{flex:1;background:#2a2a2e;transition:background .2s steps(2)}#hud i.done{background:var(--o1)}#hud i.cur{background:var(--ch)}
+#count{position:absolute;right:56px;top:56px;font-family:var(--mono);font-size:20px;color:var(--muted);z-index:60}
+#logo-mini{position:absolute;left:56px;top:44px;display:flex;align-items:center;gap:14px;font-size:30px;font-weight:600;letter-spacing:-.02em;z-index:60}
+#logo-mini img{width:44px;height:44px}
+#notes{position:absolute;left:0;right:0;bottom:8px;background:rgba(0,0,0,.88);font-size:28px;line-height:1.45;padding:28px 60px;z-index:70;display:none;color:#ddd}
+#notes.show{display:block}
+
+/* video backgrounds */
+.vbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s}
+.on .vbg{opacity:.55}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,20,22,.95) 0%,rgba(20,20,22,.55) 60%,rgba(20,20,22,.2) 100%)}
+
+/* cards & bits */
+.row{display:flex;gap:40px}
+.tile{flex:1;border-top:2px solid var(--line);padding-top:28px}
+.tile .n{font-family:var(--mono);font-size:22px;color:var(--o1)}
+.tile h3{font-size:38px;font-weight:500;margin-top:14px;letter-spacing:-.015em}
+.tile p{font-size:28px;color:var(--muted);margin-top:12px;line-height:1.4}
+.chip{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:10px 18px;font-family:var(--mono);font-size:22px;color:var(--ink)}
+.dot{width:14px;height:14px;border-radius:2px;display:inline-block}
+.big{font-size:210px;font-weight:500;letter-spacing:-.04em;line-height:.95}
+.yellow{color:var(--ch)}
+code,pre{font-family:var(--mono)}
+pre.sql{background:#0e0e10;border:1px solid var(--line);border-radius:8px;padding:34px 40px;font-size:26px;line-height:1.55;color:#d6d4cc;white-space:pre-wrap;min-height:120px}
+.kw{color:var(--o1)}.fn{color:var(--ch)}.st{color:#8fd6a7}.cm{color:#6b6b66}
+.caret::after{content:"▌";color:var(--o1);animation:blink .8s steps(2) infinite}
+
+/* chat */
+.msg{display:flex;gap:22px;align-items:flex-start;margin-top:26px}
+.av{width:64px;height:64px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:28px;flex:none}
+.bub{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 26px;font-size:29px;line-height:1.4;max-width:1000px}
+.bub small{display:block;font-family:var(--mono);font-size:19px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.typing{display:inline-flex;gap:8px}.typing i{width:12px;height:12px;background:var(--muted);animation:blink 1s steps(2) infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+
+/* phone */
+.phone{position:absolute;right:220px;top:150px;width:440px;height:860px;border-radius:56px;border:14px solid #2a2a2e;background:#0e0e10;overflow:hidden}
+.phone .notch{position:absolute;top:14px;left:50%;width:140px;height:34px;margin-left:-70px;background:#000;border-radius:20px}
+.scr{position:absolute;inset:0;padding:110px 34px 40px}
+.on .notif{animation:drop .6s steps(6) .4s both}@keyframes drop{from{transform:translateY(-220px)}to{transform:none}}
+.notif{background:#26262a;border-radius:18px;padding:20px 22px;font-size:22px;line-height:1.35}
+.notif b{display:flex;align-items:center;gap:10px;font-size:20px;color:var(--muted);font-weight:500;margin-bottom:6px}
+.card{margin-top:34px}
+.btn{display:block;text-align:center;border-radius:14px;padding:24px;font-size:30px;font-weight:600}
+.tap{position:absolute;width:110px;height:110px;border-radius:50%;border:4px solid #fff;left:165px;top:612px;opacity:0}
+.on .tap{animation:tap 1.2s steps(6) 3.6s both}@keyframes tap{0%{opacity:0;transform:scale(1.6)}40%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8)}}
+.ok{position:absolute;inset:0;background:#0e0e10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;opacity:0}
+.on .ok{opacity:1;animation:fade .3s steps(3) 4.4s backwards}
+.check{width:150px;height:150px;border-radius:50%;background:var(--green);display:grid;place-items:center;font-size:84px;color:#0e0e10}
+
+/* chart */
+svg text{font-family:var(--mono)}
+.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
+.on .draw{animation:draw var(--t,3s) linear var(--d,0s) forwards}@keyframes draw{to{stroke-dashoffset:0}}
+
+/* flow */
+.node{position:absolute;width:250px;height:150px;border:2px solid var(--line);border-radius:8px;background:var(--panel);padding:22px;display:flex;flex-direction:column;justify-content:space-between}
+.node b{font-size:30px;font-weight:500}.node span{font-family:var(--mono);font-size:18px;color:var(--muted)}
+.wire{position:absolute;height:2px;background:var(--line)}
+.packet{position:absolute;width:14px;height:14px;top:-6px;background:var(--o1)}
+.on .packet{animation:pk 1.6s steps(16) infinite;animation-delay:var(--d,0s)}@keyframes pk{from{left:0}to{left:calc(100% - 14px)}}
+
+/* bars */
+.bar{height:70px;background:var(--blk);transform-origin:left;transform:scaleX(0)}
+.on .bar{animation:grow 1.4s steps(14) var(--d,0s) forwards}@keyframes grow{to{transform:scaleX(1)}}
+.span{position:absolute;height:46px;border-radius:4px;transform-origin:left;transform:scaleX(0)}
+.on .span{animation:grow .9s steps(9) var(--d,0s) forwards}
+
+/* trailer overlay */
+#vid{position:absolute;inset:0;background:#000;z-index:80;display:none}
+#vid.show{display:block}#vid video{width:100%;height:100%}
+.photo{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.5s}
+.on .photo.has{opacity:.32}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="grid-bg"></div>
+  <div class="stripe"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="logo-mini"><img src="img/logo.svg" alt="">Sentinelle</div>
+
+  <!-- 1 · Title -->
+  <section class="slide" data-notes="Bonjour Albert School. Nous sommes Sentinelle, track 2. (pause) On va vous montrer un agent d'astreinte qui voit la panne venir.">
+    <div class="photo" data-src="img/albert-school.jpg"></div>
+    <p class="eyebrow a" style="--d:.2s">Ahead of Time · Mistral AI × ClickHouse · Track 2</p>
+    <h1 class="a" style="--d:.45s;font-size:230px;margin-top:40px">Sentinelle</h1>
+    <p class="lead a" style="--d:.8s">The on-call agent that sees the outage coming.</p>
+    <p class="a mono" style="--d:1.1s;margin-top:60px;font-size:24px;color:var(--muted);letter-spacing:.06em">LIVE FROM ALBERT SCHOOL · PARIS · 5 DECEMBER 2026</p>
+    <div class="blk" style="left:0;width:180px;height:300px;background:linear-gradient(var(--blk) 50%,var(--red) 50%);--d:.1s"></div>
+    <div class="blk" style="left:180px;width:90px;height:90px;background:var(--blk);--d:.35s"></div>
+    <div class="blk" style="right:0;width:480px;height:240px;background:linear-gradient(90deg,var(--red) 50%,var(--blk) 50%);--d:.2s"></div>
+    <div class="diamond" style="right:150px;bottom:330px;width:130px;height:130px"></div>
+    <svg class="px a pop" style="--d:1s;position:absolute;left:42px;bottom:300px" width="96" height="120" viewBox="0 0 8 10"><g fill="#f6f5ee"><rect x="1" y="1" width="6" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="2" y="3" width="4" height="1"/><rect x="2" y="4" width="1" height="1"/><rect x="4" y="4" width="2" height="1"/><rect x="2" y="5" width="4" height="2"/><rect x="1" y="7" width="6" height="1"/><rect x="1" y="8" width="2" height="1"/><rect x="5" y="8" width="2" height="1"/><rect x="0" y="9" width="8" height="1"/></g><rect class="blink" x="2" y="0" width="4" height="1" fill="#ff8205"/></svg>
+  </section>
+
+  <!-- 2 · Cold open -->
+  <section class="slide" data-notes="Il est 3 heures du matin. Les paiements échouent depuis 12 minutes. Personne ne le sait encore. (pause) Sauf vos clients.">
+    <video class="vbg" src="media/shot1_phone.mp4" muted loop playsinline></video><div class="shade"></div>
+    <p class="eyebrow a" style="--d:.3s;position:relative">Somewhere, tonight</p>
+    <div class="big a mono" id="clock" style="--d:.5s;position:relative;margin-top:30px;font-family:var(--mono);font-size:260px">03:42</div>
+    <p class="lead a" style="--d:1.4s;position:relative;color:var(--ink);font-size:54px;max-width:1100px">Payments have been failing for 12 minutes.</p>
+    <p class="lead a" style="--d:2.4s;position:relative;font-size:54px">Nobody knows yet. <em>Except your customers.</em></p>
+  </section>
+
+  <!-- 3 · The problem -->
+  <section class="slide" data-notes="Les seuils fixes ont deux défauts. Trop sensibles, ils réveillent l'équipe pour rien. Trop lâches, ils préviennent quand les clients sont déjà touchés. Et même après l'alerte, l'astreinte perd 15 à 40 minutes à chercher la cause.">
+    <p class="eyebrow a">The problem</p>
+    <h2 class="a" style="--d:.2s">Fixed thresholds cry wolf.<br>Then miss the wolf.</h2>
+    <svg viewBox="0 0 1100 420" width="1100" height="420" style="position:absolute;left:160px;bottom:130px" id="noise"></svg>
+    <div style="position:absolute;right:160px;top:470px;width:460px">
+      <div class="a pop" style="--d:.6s"><div class="big" style="font-size:200px"><span data-count="11" data-dur="3800">0</span></div><p style="font-size:30px;color:var(--muted);margin-top:10px">false alerts before the real outage, from a fixed threshold on the Track 2 telemetry</p></div>
+      <div class="a" style="--d:4.4s;margin-top:50px;border-top:2px solid var(--line);padding-top:26px"><div style="font-size:84px;font-weight:500">15–40 min</div><p style="font-size:30px;color:var(--muted);margin-top:6px">to find the cause once the alert finally fires</p></div>
+    </div>
+  </section>
+
+  <!-- 4 · Meet Sentinelle -->
+  <section class="slide" data-notes="Voici Sentinelle. Timestral prévoit chaque service. Quand la réalité sort de la fourchette, nos agents Mistral enquêtent, débattent et proposent un correctif chiffré. Et c'est un humain qui décide.">
+    <p class="eyebrow a">Meet Sentinelle</p>
+    <div style="margin-top:70px">
+      <h2 class="a left" style="--d:.3s;font-size:120px;margin:0">Timestral <em>sees it coming.</em></h2>
+      <h2 class="a left" style="--d:1.1s;font-size:120px;margin-top:20px">The agents <em>debate.</em></h2>
+      <h2 class="a left" style="--d:1.9s;font-size:120px;margin-top:20px">A human <em>decides.</em></h2>
+    </div>
+    <div class="row a" style="--d:2.7s;margin-top:90px;gap:20px">
+      <span class="chip"><span class="dot" style="background:var(--ch)"></span>ClickHouse Cloud</span>
+      <span class="chip"><span class="dot" style="background:var(--o1)"></span>Timestral-209M</span>
+      <span class="chip"><span class="dot" style="background:var(--o2)"></span>Mistral Large 4</span>
+      <span class="chip"><span class="dot" style="background:var(--y2)"></span>Mistral Small</span>
+      <span class="chip"><span class="dot" style="background:var(--green)"></span>Langfuse</span>
+    </div>
+  </section>
+
+  <!-- 5 · The band -->
+  <section class="slide" data-notes="La zone, c'est ce que Timestral attendait : une fourchette q10 à q90 pour l'heure suivante, sur chaque service. La courbe, c'est la réalité. Deux points de suite hors de la fourchette, et l'incident s'ouvre. Pas avant.">
+    <p class="eyebrow a">01 · Timestral sees it coming</p>
+    <h2 class="a" style="--d:.2s;font-size:80px">Every service gets a band for the next hour.</h2>
+    <svg viewBox="0 0 1600 560" width="1600" height="560" style="position:absolute;left:160px;bottom:150px" id="band"></svg>
+    <div class="row a" style="--d:.5s;position:absolute;left:160px;bottom:80px;gap:20px">
+      <span class="chip">27 series · 9 services × 3 metrics</span><span class="chip">1 h horizon · q10–q90</span><span class="chip">incident after 2 points out</span>
+    </div>
+  </section>
+
+  <!-- 6 · Debate -->
+  <section class="slide" data-notes="L'Orchestrateur, Mistral Large 4, enquête en SQL lecture seule. Mais on ne le croit pas sur parole : le Critique, Mistral Small, exige les chiffres. Deux tours au plus. S'ils restent en désaccord, le Juge tranche.">
+    <p class="eyebrow a">02 · The agents debate</p>
+    <h2 class="a" style="--d:.2s;font-size:80px">No cause without proof.</h2>
+    <div style="margin-top:30px">
+      <div class="msg a" style="--d:.8s"><div class="av" style="background:#2b3170;color:#8d9bff">O</div><div class="bub"><small>Orchestrator · Mistral Large 4</small>Errors on payment come from <b>v2.3</b>: 35% on v2.3, 0.4% on v2.2. Deployed 10 minutes before. Proposal: <em>roll back to v2.2.</em></div></div>
+      <div class="msg a" style="--d:2.2s"><div class="av" style="background:#4a2342;color:#e08bd0">C</div><div class="bub"><small>Critic · Mistral Small</small>Show me the SQL and the band. Could it be the region instead?</div></div>
+      <div class="msg a" style="--d:3.6s"><div class="av" style="background:#2b3170;color:#8d9bff">O</div><div class="bub"><small>Orchestrator · run_sql · slice_breakdown</small>Same error rate in every region. Only the v2.3 hosts fail, on /charge.</div></div>
+      <div class="msg a" style="--d:5s"><div class="av" style="background:#4a2342;color:#e08bd0">C</div><div class="bub"><small>Critic</small>Confirmed. <span style="color:var(--green)">The judge is not needed.</span></div></div>
+    </div>
+    <div class="a fade" style="--d:5.8s;position:absolute;right:160px;top:330px;width:420px">
+      <p class="mono" style="font-size:22px;color:var(--muted)">THE FIXED MENU</p>
+      <p style="font-size:40px;margin-top:16px;line-height:1.5">Roll back<br><span style="color:var(--muted)">Add capacity<br>Do nothing</span></p>
+      <p class="mono" style="font-size:22px;color:var(--muted);margin-top:40px">2 ROUNDS MAX · JUDGE ON DISAGREEMENT</p>
+    </div>
+  </section>
+
+  <!-- 7 · SQL -->
+  <section class="slide" data-notes="Chaque chiffre a une source. Les agents interrogent ClickHouse avec un utilisateur en lecture seule. Et la prévision ne vient pas du LLM : Timestral est appelé directement depuis SQL.">
+    <p class="eyebrow a">03 · Every number has a source</p>
+    <h2 class="a" style="--d:.2s;font-size:80px">Read-only SQL. Timestral called from SQL.</h2>
+    <div class="row" style="margin-top:56px;gap:40px">
+      <pre class="sql a" style="--d:.5s;flex:1.25" data-type='<span class="cm">-- what the Orchestrator ran</span>
+<span class="kw">SELECT</span> version,
+  <span class="fn">countIf</span>(status >= 500) / <span class="fn">count</span>() <span class="kw">AS</span> error_rate
+<span class="kw">FROM</span> requests_5m
+<span class="kw">WHERE</span> service = <span class="st">&#39;payment&#39;</span>
+  <span class="kw">AND</span> ts >= now() - <span class="kw">INTERVAL</span> 30 MINUTE
+<span class="kw">GROUP BY</span> version'></pre>
+      <pre class="sql a" style="--d:.5s;flex:1" data-type='<span class="cm">-- Timestral as a chDB UDF</span>
+<span class="kw">SELECT</span> <span class="fn">timestral_forecast</span>(
+  series_json, horizon
+) <span class="kw">AS</span> fc
+<span class="cm">-- [q10, q50, q90] per step</span>'></pre>
+    </div>
+    <div class="row a" style="--d:4.5s;margin-top:44px;gap:20px">
+      <span class="chip">user agent_ro</span><span class="chip">5 tables</span><span class="chip">5 s timeout</span><span class="chip">200 rows max</span><span class="chip">never *_history</span>
+    </div>
+  </section>
+
+  <!-- 8 · The yes -->
+  <section class="slide" data-notes="La décision tient en une ligne : revenir de la v2.3 à la v2.2. Avec sa fourchette : sans action, 21 à 26 % d'erreurs dans l'heure. Rien ne part sans un humain. Une ligne, un bouton. Et l'action part dans un bac à sable, jamais en production.">
+    <p class="eyebrow a">04 · A human decides</p>
+    <h2 class="a" style="--d:.2s;font-size:96px;max-width:1000px">One line.<br>One button.<br><em>On your phone.</em></h2>
+    <div class="a" style="--d:.9s;margin-top:60px;max-width:900px">
+      <div class="row" style="gap:50px">
+        <div><div style="font-size:72px;font-weight:500">21–26%</div><p style="font-size:26px;color:var(--muted)">errors in the next hour if nothing is done (q10–q90)</p></div>
+        <div><div style="font-size:72px;font-weight:500">1.9k–2.6k</div><p style="font-size:26px;color:var(--muted)">failed payments per hour at stake</p></div>
+      </div>
+      <p class="mono" style="font-size:22px;color:var(--muted);margin-top:40px">NOTHING LEAVES WITHOUT A YES · ACTIONS RUN IN A SANDBOX</p>
+    </div>
+    <div class="phone a pop" style="--d:.2s"><div class="notch"></div>
+      <div class="scr">
+        <div class="notif"><b><img src="img/logo.svg" width="26" height="26" alt="">SENTINELLE · 03:42</b>payment errors left the forecast band. Decision ready.</div>
+        <div class="card">
+          <p class="mono" style="font-size:16px;color:var(--o1);letter-spacing:.05em">DECISION TO APPROVE</p>
+          <p style="font-size:40px;font-weight:500;margin-top:12px;line-height:1.1">Roll back payment from v2.3 to v2.2</p>
+          <p style="font-size:20px;color:var(--muted);margin-top:12px">The errors come from the v2.3 hosts, on /charge.</p>
+          <span class="btn" style="background:var(--o1);color:#1a0d08;margin-top:40px">Yes, approve</span>
+          <span class="btn" style="background:#26262a;margin-top:14px;font-size:24px;padding:16px">No</span>
+        </div>
+      </div>
+      <div class="tap"></div>
+      <div class="ok"><div class="check">✓</div><p style="font-size:36px">Approved</p><p style="font-size:22px;color:var(--muted)">The action goes to the sandbox.</p></div>
+    </div>
+  </section>
+
+  <!-- 9 · Trace -->
+  <section class="slide" data-notes="Tout est tracé dans Langfuse, après masquage des données personnelles. En moyenne une enquête dure 47 secondes et coûte 4 centimes. Et le score « cause juste » est calculé par une règle, pas par une IA qui juge une autre IA.">
+    <p class="eyebrow a">05 · Observability</p>
+    <h2 class="a" style="--d:.2s;font-size:80px">Every call traced. PII masked first.</h2>
+    <div id="trace" style="position:relative;margin-top:60px;height:470px"></div>
+    <div class="row a" style="--d:3.4s;gap:60px;margin-top:10px">
+      <div><span style="font-size:80px;font-weight:500">47 s</span><p style="font-size:24px;color:var(--muted)">average investigation (46.7 s)</p></div>
+      <div><span style="font-size:80px;font-weight:500">4 ¢</span><p style="font-size:24px;color:var(--muted)">average cost ($0.040)</p></div>
+      <div><span style="font-size:80px;font-weight:500">rule</span><p style="font-size:24px;color:var(--muted)">"right cause" scored by code, not by an LLM</p></div>
+    </div>
+  </section>
+
+  <!-- 10 · Proof -->
+  <section class="slide" style="background:#0e0e10" data-notes="Une démo ne prouve rien. On a testé Sentinelle sur la vraie panne de la track 2, sur une fenêtre que Timestral n'avait jamais vue. Quatre fausses alertes contre onze pour un seuil fixe. Près de 48 000 paiements évitables. La bonne cause 2 fois sur 3. 4 centimes. Et ce qu'on rate : sur cette panne, on alerte au même moment que le seuil. On gagne sur les fausses alertes, pas sur la vitesse.">
+    <p class="eyebrow a">The proof · real Track 2 outage</p>
+    <h2 class="a" style="--d:.2s;font-size:80px">Measured, not mocked.</h2>
+    <div class="row" style="margin-top:80px;gap:0">
+      <div class="tile a" style="--d:.5s;border-color:#333;padding-right:30px"><div class="yellow" style="font-size:120px;font-weight:500"><span data-count="4">0</span> <span style="opacity:.5">vs</span> <span data-count="11">0</span></div><p>false alerts before the outage, against a fixed threshold</p></div>
+      <div class="tile a" style="--d:.8s;border-color:#333;padding-right:30px"><div class="yellow" style="font-size:120px;font-weight:500">≈<span data-count="47800" data-dur="2600">0</span></div><p>avoidable payment failures if the rollback runs at the alert</p></div>
+      <div class="tile a" style="--d:1.1s;border-color:#333;padding-right:30px"><div class="yellow" style="font-size:120px;font-weight:500"><span data-count="2">0</span> <span style="opacity:.5">of</span> 3</div><p>exact causes found; right service and action 3 of 3</p></div>
+      <div class="tile a" style="--d:1.4s;border-color:#333"><div class="yellow" style="font-size:120px;font-weight:500"><span data-count="4">0</span> ¢</div><p>per investigation, 47 s, traced in Langfuse</p></div>
+    </div>
+    <p class="a" style="--d:2.4s;margin-top:70px;font-size:30px;color:var(--muted);max-width:1500px;border-left:4px solid var(--o1);padding-left:26px">What we don't hide: on this outage Timestral alerts at the same minute as the fixed threshold. It wins on false alerts, not on speed. The agent evaluation rests on 3 runs.</p>
+  </section>
+
+  <!-- 11 · Backtest -->
+  <section class="slide" data-notes="Le backtest sur 48 séries de la boutique de démo OpenTelemetry, pas de 5 minutes. Timestral : 4 fausses alertes. Seuil fixe : 11. La même heure la veille : pas évaluable, moins de 24 heures de contexte.">
+    <p class="eyebrow a">Backtest · 48 series · 5 min step</p>
+    <h2 class="a" style="--d:.2s;font-size:80px">False alerts before the outage</h2>
+    <div style="margin-top:90px;display:grid;grid-template-columns:420px 1fr 120px;row-gap:46px;column-gap:36px;align-items:center;font-size:40px">
+      <span class="a" style="--d:.4s">Timestral-209M</span><div style="width:36.4%"><div class="bar" style="--d:.6s;background:var(--o1)"></div></div><span class="a mono" style="--d:2s;font-size:56px">4</span>
+      <span class="a" style="--d:.5s;color:var(--muted)">Fixed threshold</span><div style="width:100%"><div class="bar" style="--d:.8s;background:#6b6b66"></div></div><span class="a mono" style="--d:2.2s;font-size:56px">11</span>
+      <span class="a" style="--d:.6s;color:var(--muted)">Same hour yesterday</span><div class="a" style="--d:1s;font-size:28px;color:var(--muted)">not evaluable: less than 24 h of context</div><span></span>
+    </div>
+  </section>
+
+  <!-- 12 · Architecture -->
+  <section class="slide" data-notes="L'architecture : la télémétrie OpenTelemetry arrive dans ClickHouse. Timestral prévoit depuis SQL. La détection ouvre l'incident. Les agents Mistral enquêtent. Le téléphone valide. Le bac à sable exécute. Et Langfuse trace tout.">
+    <p class="eyebrow a">Under the hood</p>
+    <h2 class="a" style="--d:.2s;font-size:80px">One loop. One trace per investigation.</h2>
+    <div id="flow" style="position:absolute;left:160px;right:160px;top:420px;height:520px"></div>
+  </section>
+
+  <!-- 13 · Live demo -->
+  <section class="slide" data-notes="Assez parlé. Jude, casse-nous la boutique. (Si la démo plante : touche V pour la vidéo de secours.)">
+    <p class="eyebrow a">Live</p>
+    <h1 class="a" style="--d:.3s;font-size:200px;margin-top:30px">Let's break<br>our shop.</h1>
+    <div class="row a" style="--d:1s;margin-top:70px;gap:24px">
+      <span class="chip" style="font-size:28px;padding:16px 24px"><span class="dot" style="background:var(--red)"></span>Payment broken after v2.3</span>
+      <span class="chip" style="font-size:28px;padding:16px 24px"><span class="dot" style="background:var(--red)"></span>Cart is slowing down</span>
+      <span class="chip" style="font-size:28px;padding:16px 24px"><span class="dot" style="background:var(--red)"></span>Traffic spike after a deploy</span>
+    </div>
+    <p class="a mono" style="--d:1.6s;margin-top:40px;font-size:22px;color:var(--muted)">OR INJECT YOUR OWN · PRESS V FOR THE RECORDED RUN</p>
+    <svg class="px" style="position:absolute;left:160px;bottom:0" width="1600" height="60"><g class="walk"><g class="hop"><rect x="6" y="6" width="42" height="6" fill="#ff3326"/><rect x="0" y="12" width="54" height="30" fill="#ff3326"/><rect x="10" y="20" width="8" height="8" fill="#f6f5ee"/><rect x="34" y="20" width="8" height="8" fill="#f6f5ee"/><rect x="0" y="42" width="12" height="12" fill="#ff3326"/><rect x="21" y="42" width="12" height="12" fill="#ff3326"/><rect x="42" y="42" width="12" height="12" fill="#ff3326"/></g></g></svg>
+  </section>
+
+  <!-- 14 · Team -->
+  <section class="slide" data-notes="L'équipe. Tout le code de Sentinelle a été écrit aujourd'hui, à partir de 11h35.">
+    <p class="eyebrow a">The team · built today from 11:35</p>
+    <h2 class="a" style="--d:.2s;font-size:80px">Four people. One on-call agent.</h2>
+    <div class="row" style="margin-top:100px">
+      <div class="tile a" style="--d:.4s"><span class="n">01</span><h3>aekzer</h3><p>Captain, FastAPI, the replay engine</p></div>
+      <div class="tile a" style="--d:.6s"><span class="n">02</span><h3>Judebkn-star</h3><p>Front and the Mistral agents</p></div>
+      <div class="tile a" style="--d:.8s"><span class="n">03</span><h3>nataliamedranosow</h3><p>SQL, data and Timestral</p></div>
+      <div class="tile a" style="--d:1s"><span class="n">04</span><h3>Assokev</h3><p>Design, pitch and video</p></div>
+    </div>
+  </section>
+
+  <!-- 15 · Close -->
+  <section class="slide" data-notes="Aujourd'hui, on découvre une panne par ses clients. Avec Sentinelle, on la voit avec sa cause et son correctif, et c'est vous qui décidez. (pause) Timestral voit venir. Les agents débattent. L'humain décide. Merci.">
+    <video class="vbg" src="media/shot3_dawn.mp4" muted loop playsinline></video><div class="shade"></div>
+    <div style="position:relative">
+      <p class="eyebrow a">Calm nights</p>
+      <h2 class="a left" style="--d:.5s;font-size:110px;margin-top:40px">Timestral sees it coming.</h2>
+      <h2 class="a left" style="--d:1.2s;font-size:110px;margin-top:14px">The agents debate.</h2>
+      <h2 class="a left" style="--d:1.9s;font-size:110px;margin-top:14px"><em>A human decides.</em></h2>
+      <p class="a mono" style="--d:2.8s;margin-top:70px;font-size:24px;color:var(--muted);letter-spacing:.06em">THANK YOU · SENTINELLE · MISTRAL AI × CLICKHOUSE · ALBERT SCHOOL</p>
+    </div>
+    <div class="blk" style="right:0;width:240px;height:480px;background:linear-gradient(var(--red) 50%,var(--blk) 50%);--d:.2s"></div>
+    <div class="blk" style="right:240px;width:120px;height:120px;background:var(--blk);--d:.4s"></div>
+  </section>
+
+  <div id="wipe"></div>
+  <div id="hud"></div>
+  <div id="count"></div>
+  <div id="notes"></div>
+  <div id="vid"><video src="media/trailer.mp4" controls playsinline></video></div>
+</div>
+
+<script>
+const stage = document.getElementById("stage");
+const slides = [...document.querySelectorAll(".slide")];
+const hud = document.getElementById("hud");
+const wipe = document.getElementById("wipe");
+const notes = document.getElementById("notes");
+let cur = -1;
+
+// Fit the 1920x1080 stage to any screen.
+function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(-50%,-50%) scale(${s})`; }
+addEventListener("resize", fit); fit();
+
+slides.forEach(() => hud.appendChild(document.createElement("i")));
+
+// Pixel wipe: 16x9 cells in Mistral colours, swept diagonally.
+const COLORS = ["#ffd800", "#ffaf00", "#ff8205", "#fa500f", "#e10500"];
+for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) {
+  const i = document.createElement("i");
+  i.style.background = COLORS[(x + y) % 5];
+  i.style.setProperty("--d", `${(x + y) * 0.018}s`);
+  wipe.appendChild(i);
+}
+
+// Optional real photo of the venue: drop it at img/albert-school.jpg.
+document.querySelectorAll(".photo[data-src]").forEach((el) => {
+  const img = new Image();
+  img.onload = () => { el.style.backgroundImage = `url(${el.dataset.src})`; el.classList.add("has"); };
+  img.src = el.dataset.src;
+});
+
+function countUp(root) {
+  root.querySelectorAll("[data-count]").forEach((el) => {
+    const to = +el.dataset.count, dur = +(el.dataset.dur || 1600), t0 = performance.now() + 400;
+    const step = (t) => {
+      const k = Math.max(0, Math.min(1, (t - t0) / dur));
+      el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString("en-US");
+      if (k < 1) requestAnimationFrame(step);
+    };
+    el.textContent = "0"; requestAnimationFrame(step);
+  });
+}
+
+function typeSql(root) {
+  root.querySelectorAll("pre[data-type]").forEach((pre, n) => {
+    const html = pre.dataset.type; let i = 0; pre.innerHTML = ""; pre.classList.add("caret");
+    clearInterval(pre._t);
+    setTimeout(() => {
+      pre._t = setInterval(() => {
+        if (html[i] === "<") i = html.indexOf(">", i) + 1;
+        else if (html[i] === "&") i = html.indexOf(";", i) + 1;
+        else i++;
+        pre.innerHTML = html.slice(0, i);
+        if (i >= html.length) { clearInterval(pre._t); if (n === 1) pre.classList.remove("caret"); }
+      }, 22);
+    }, 700 + n * 2200);
+  });
+}
+
+function go(n, instant) {
+  if (n < 0 || n >= slides.length || n === cur) return;
+  const show = () => {
+    slides.forEach((s, i) => s.classList.toggle("on", i === n));
+    // restart the entrance animations
+    const s = slides[n]; s.classList.remove("on"); void s.offsetWidth; s.classList.add("on");
+    document.querySelectorAll("video.vbg").forEach((v) => (s.contains(v) ? v.play().catch(() => {}) : v.pause()));
+    countUp(s); typeSql(s);
+    if (s.querySelector("#noise")) drawNoise();
+    if (s.querySelector("#band")) drawBand();
+    if (s.querySelector("#trace")) drawTrace();
+    if (s.querySelector("#flow")) drawFlow();
+    [...hud.children].forEach((b, i) => { b.className = i < n ? "done" : i === n ? "cur" : ""; });
+    document.getElementById("count").textContent = `${String(n + 1).padStart(2, "0")} / ${slides.length}`;
+    notes.textContent = s.dataset.notes || "";
+    history.replaceState(null, "", `#${n + 1}`);
+  };
+  cur = n;
+  if (instant) return show();
+  wipe.classList.remove("go"); void wipe.offsetWidth; wipe.classList.add("go");
+  setTimeout(show, 260);
+}
+
+addEventListener("keydown", (e) => {
+  const vid = document.getElementById("vid");
+  if (e.key === "v" || e.key === "V") { vid.classList.toggle("show"); const v = vid.querySelector("video"); vid.classList.contains("show") ? v.play() : v.pause(); return; }
+  if (vid.classList.contains("show") && e.key === "Escape") { vid.classList.remove("show"); vid.querySelector("video").pause(); return; }
+  if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) go(cur + 1);
+  if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) go(cur - 1);
+  if (e.key === "Home") go(0); if (e.key === "End") go(slides.length - 1);
+  if (e.key === "n" || e.key === "N") notes.classList.toggle("show");
+  if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+stage.addEventListener("click", (e) => { if (!e.target.closest("#vid")) go(cur + (e.clientX > innerWidth / 3 ? 1 : -1)); });
+
+/* ---------- drawn scenes ---------- */
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+function seeded(seed) { return () => ((seed = (seed * 16807) % 2147483647) / 2147483647); }
+
+// Slide 3: noisy night traffic crossing a fixed threshold, alerts popping.
+function drawNoise() {
+  const svg = document.getElementById("noise"); svg.innerHTML = "";
+  const r = seeded(7), W = 1100, H = 420, N = 110, TH = 150;
+  const pts = Array.from({ length: N }, (_, i) => { const base = 250 + Math.sin(i / 9) * 40 + (r() - .5) * 120; return [i * (W / (N - 1)), Math.max(30, Math.min(H - 20, base - (r() < .1 ? 120 : 0)))]; });
+  el("line", { x1: 0, x2: W, y1: TH, y2: TH, stroke: "#ff3326", "stroke-width": 3, "stroke-dasharray": "14 10" }, svg);
+  el("text", { x: 0, y: TH - 16, fill: "#ff3326", "font-size": 22 }, svg).textContent = "FIXED THRESHOLD";
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
+  const path = el("path", { d, fill: "none", stroke: "#9a9a94", "stroke-width": 3, class: "draw" }, svg);
+  const len = path.getTotalLength(); path.style.setProperty("--len", len); path.style.setProperty("--t", "3.8s"); path.style.setProperty("--d", ".4s");
+  pts.forEach((p, i) => {
+    if (p[1] >= TH) return;
+    const g = el("g", { class: "a pop", style: `--d:${0.4 + (i / N) * 3.8}s;transform-box:fill-box;transform-origin:center` }, svg);
+    el("rect", { x: p[0] - 10, y: p[1] - 10, width: 20, height: 20, fill: "#ff3326" }, g);
+  });
+}
+
+// Slide 5: forecast band, reality drawn over it, breakout, incident stamp.
+function drawBand() {
+  const svg = document.getElementById("band"); svg.innerHTML = "";
+  const W = 1600, H = 560, N = 72, nowI = 58, r = seeded(3);
+  const x = (i) => (i / (N - 1)) * W, y = (v) => H - 40 - v * 4.4;
+  const mid = (i) => 40 + Math.sin(i / 11) * 18;
+  const up = [], lo = [];
+  for (let i = 0; i < N; i++) { up.push([x(i), y(mid(i) + 14)]); lo.push([x(i), y(mid(i) - 14)]); }
+  const band = el("path", { d: "M" + up.map((p) => p.join(",")).join("L") + "L" + lo.reverse().map((p) => p.join(",")).join("L") + "Z", fill: "rgba(250,80,15,.18)", class: "a fade", style: "--d:.4s" }, svg);
+  el("path", { d: "M" + Array.from({ length: N }, (_, i) => `${x(i)},${y(mid(i))}`).join("L"), fill: "none", stroke: "#ff8205", "stroke-width": 2, "stroke-dasharray": "8 8", class: "a fade", style: "--d:.6s" }, svg);
+  const real = [];
+  for (let i = 0; i <= nowI; i++) { let v = mid(i) + (r() - .5) * 14; if (i >= nowI - 5) v = mid(i) + 14 + (i - nowI + 6) * 9; real.push([x(i), y(v)]); }
+  const p = el("path", { d: "M" + real.map((q) => q.map((n) => n.toFixed(1)).join(",")).join("L"), fill: "none", stroke: "#f6f5ee", "stroke-width": 4, class: "draw" }, svg);
+  const len = p.getTotalLength(); p.style.setProperty("--len", len); p.style.setProperty("--t", "3.2s"); p.style.setProperty("--d", ".9s");
+  real.slice(-4).forEach((q, k) => el("rect", { x: q[0] - 11, y: q[1] - 11, width: 22, height: 22, fill: "#ff3326", class: "a pop", style: `--d:${3.6 + k * .15}s;transform-box:fill-box;transform-origin:center` }, svg));
+  el("line", { x1: x(nowI), x2: x(nowI), y1: 0, y2: H, stroke: "#2c2c30", "stroke-width": 2 }, svg);
+  const t = el("g", { class: "a pop", style: "--d:4.3s;transform-box:fill-box;transform-origin:center" }, svg);
+  el("rect", { x: x(nowI) - 560, y: 20, width: 470, height: 120, fill: "#2a1210", stroke: "#ff3326", "stroke-width": 2, rx: 6 }, t);
+  el("text", { x: x(nowI) - 534, y: 68, fill: "#ff3326", "font-size": 24 }, t).textContent = "OUTSIDE THE BAND · 2 POINTS";
+  el("text", { x: x(nowI) - 534, y: 116, fill: "#f6f5ee", "font-size": 34 }, t).textContent = "Incident opened";
+  el("text", { x: 0, y: 24, fill: "#9a9a94", "font-size": 22 }, svg).textContent = "PAYMENT · ERROR RATE";
+  el("text", { x: x(nowI) - 6, y: H - 8, fill: "#9a9a94", "font-size": 20, "text-anchor": "end" }, svg).textContent = "NOW";
+}
+
+// Slide 9: trace waterfall. Layout illustrative; the totals are the measured averages.
+function drawTrace() {
+  const box = document.getElementById("trace"); box.innerHTML = "";
+  const spans = [
+    ["detect · ClickHouse", 0, 3, "#faff69"], ["orchestrator · plan", 3, 9, "#ff8205"], ["run_sql · slice_breakdown", 9, 15, "#ffaf00"],
+    ["timestral · forecast_if_nothing", 15, 20, "#fa500f"], ["recent_changes · impact_estimate", 20, 27, "#ffaf00"],
+    ["critic · review", 27, 36, "#e08bd0"], ["orchestrator · decision", 36, 44, "#ff8205"], ["approval requested", 44, 47, "#3ccf7e"],
+  ];
+  const total = 47, X0 = 520, W = 1080;
+  spans.forEach(([name, a, b, c], i) => {
+    const row = document.createElement("div");
+    row.style.cssText = `position:absolute;left:0;right:0;top:${i * 56}px;height:46px`;
+    row.innerHTML = `<span class="a" style="--d:${.3 + i * .25}s;position:absolute;left:0;top:6px;font-family:var(--mono);font-size:22px;color:#9a9a94">${name}</span>
+      <div class="span" style="--d:${.4 + i * .25}s;left:${X0 + (a / total) * W}px;width:${((b - a) / total) * W}px;background:${c}"></div>`;
+    box.appendChild(row);
+  });
+  const ax = document.createElement("div");
+  ax.className = "a fade"; ax.style.cssText = `--d:.2s;position:absolute;left:${X0}px;width:${W}px;top:${spans.length * 56 + 6}px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:18px;color:#6b6b66`;
+  ax.innerHTML = "<span>0 s</span><span>illustrative span layout · measured average total</span><span>47 s</span>";
+  box.appendChild(ax);
+}
+
+// Slide 12: the loop, with pixel packets travelling between nodes.
+function drawFlow() {
+  const box = document.getElementById("flow"); box.innerHTML = "";
+  const nodes = [
+    ["OpenTelemetry", "shop telemetry"], ["ClickHouse", "metrics_5m · forecasts"], ["Timestral-209M", "SQL UDF · q10–q90"],
+    ["Mistral agents", "Large 4 · Small · Judge"], ["Your phone", "one line · one button"], ["Sandbox", "rollback · scale · nothing"],
+  ];
+  const w = 250, gap = (1600 - nodes.length * w) / (nodes.length - 1);
+  nodes.forEach(([b, s], i) => {
+    const left = i * (w + gap);
+    const n = document.createElement("div");
+    n.className = "node a pop"; n.style.cssText = `--d:${.3 + i * .25}s;left:${left}px;top:60px;${i === 1 ? "border-color:#faff69" : i === 3 ? "border-color:#ff8205" : ""}`;
+    n.innerHTML = `<b>${b}</b><span>${s}</span>`; box.appendChild(n);
+    if (i < nodes.length - 1) {
+      const wire = document.createElement("div");
+      wire.className = "wire a fade"; wire.style.cssText = `--d:${.5 + i * .25}s;left:${left + w}px;width:${gap}px;top:135px`;
+      wire.innerHTML = `<i class="packet" style="--d:${i * .27}s"></i>`; box.appendChild(wire);
+    }
+  });
+  const lf = document.createElement("div");
+  lf.className = "node a pop"; lf.style.cssText = `--d:2s;left:${3 * (w + gap) - 80}px;top:330px;width:410px;border-color:#3ccf7e`;
+  lf.innerHTML = `<b>Langfuse</b><span>every call traced · PII masked before</span>`; box.appendChild(lf);
+  const v = document.createElement("div");
+  v.className = "a fade"; v.style.cssText = `--d:2.2s;position:absolute;left:${3 * (w + gap) + w / 2}px;top:210px;width:2px;height:120px;background:#3ccf7e`;
+  box.appendChild(v);
+}
+
+go(Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1)), true);
+</script>
+</body>
+</html>
