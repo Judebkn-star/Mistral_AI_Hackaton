@@ -69,7 +69,7 @@ Horloge simulée : départ = début de l'historique + 2 jours de contexte. Chaqu
 4. Émettre `tick`.
 
 Nouvel incident : lancer `agents.pipeline.run_investigation` en tâche asyncio, une enquête à la fois.
-« Oui » humain : `scenarios.apply_action(...)` dans le bac à sable. Émettre `approved` et `action_executed` (messages simulés aux équipes), puis `resolved` quand la mesure revient dans la bande. « Non » : statut `rejected`.
+« Oui » humain : `scenarios.apply_action(...)` dans le bac à sable. Émettre `approved` et `action_executed` (messages simulés aux équipes), puis `resolved` quand la mesure revient dans la bande. « Non » : statut `rejected`. Le service redevient libre quand la mesure revient dans la bande, ou dès la prochaine injection.
 Fin de l'historique : reprise au départ.
 
 ## 6. L'enquête (agents)
@@ -120,7 +120,7 @@ La pipeline émet `investigation_started`, `plan_step`, `agent_message`, `debate
 
 | Route | Réponse |
 |---|---|
-| `GET /api/health` | `{db, llm, forecaster, tracing, sim_now, public_url}` |
+| `GET /api/health` | `{db, llm, forecaster, tracing, sim_now, public_url, agent_db}` (`agent_db` : `agent` ou `guarded` si la connexion de l'agent a échoué) |
 | `GET /api/services` | `[{service, status: "ok"/"incident", metrics: {rps, p95_ms, error_rate}}]` |
 | `GET /api/series?service=&metric=&hours=6` | `{service, metric, unit, model, points: [{ts, value}], forecast: [{ts, q10, q50, q90}]}` |
 | `POST /api/demo/inject` `{scenario}` | `{injection_id, scenario, sim_time}` |
@@ -148,6 +148,7 @@ La pipeline émet `investigation_started`, `plan_step`, `agent_message`, `debate
 | `approved` | `{investigation_id, answer}` |
 | `action_executed` | `{investigation_id, action, sandbox: true, messages: [{to, text}]}` |
 | `resolved` | `{investigation_id, service, metric}` |
+| `reset` | `{sim_start}` : le temps simulé repart en arrière (remise à zéro, ou fin de l'historique). Le front vide ses séries et son enquête, puis recharge `/api/series`. |
 
 FastAPI sert aussi `frontend/dist` sur `/`, avec un retour vers `index.html` pour les routes du front.
 

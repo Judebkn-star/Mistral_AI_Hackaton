@@ -60,6 +60,8 @@ async def health(request: Request):
         "forecaster": getattr(fc, "name", "n/a"), "tracing": s.tracing_mode,
         "sim_now": eng.sim_now().isoformat() if eng else None,
         "public_url": s.public_url,
+        # "agent" : utilisateur en lecture seule ; "guarded" : connexion agent impossible, vue filtrée du store admin
+        "agent_db": "guarded" if getattr(eng, "ro_degraded", False) else "agent",
     }
 
 

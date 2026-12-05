@@ -188,6 +188,25 @@ class ChdbStore:
             self._run(f"INSERT INTO {table} ({','.join(cols)}) VALUES {values}", "TabSeparated")
 
 
+class GuardedStore:
+    """Read-only view over a read-write store: SELECT/WITH on allowed tables only, no writes.
+    Used when the agent connection cannot be opened, so agents never get the admin store."""
+    kind = "guarded"
+    readonly = True
+
+    def __init__(self, inner: Any):
+        self.inner = inner
+
+    def query(self, sql: str, params: dict | None = None) -> list[dict]:
+        return self.inner.query(guard_sql(format_sql(sql, params)))
+
+    def command(self, sql: str) -> None:
+        raise StoreError("Store en lecture seule.")
+
+    def insert(self, table: str, rows: list[dict]) -> None:
+        raise StoreError("Store en lecture seule.")
+
+
 # ---------------------------------------------------------------- ClickHouse Cloud
 class ClickHouseStore:
     kind = "clickhouse"
@@ -221,6 +240,9 @@ class ClickHouseStore:
 
     def query(self, sql: str, params: dict | None = None) -> list[dict]:
         sql = format_sql(sql, params)
+        if self.readonly:
+            # Second barrier after the server-side readonly setting and the agent user: agents write free SQL.
+            sql = guard_sql(sql)
         with self._lock:
             res = self._client.query(sql)
         return [_jsonable_row(dict(zip(res.column_names, r))) for r in res.result_rows]

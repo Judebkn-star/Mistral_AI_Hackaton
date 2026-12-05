@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from sentinelle.config import Settings, get_settings
+from sentinelle.db.store import GuardedStore
 from sentinelle.engine import sandbox
 from sentinelle.engine.bus import EventBus
 from sentinelle.models import (AgentMessage, Decision, Event, Incident,
@@ -66,6 +67,7 @@ class Engine:
         self.bus = EventBus()
         self.store = None
         self.ro_store = None
+        self.ro_degraded = False
         self.forecaster = None
         self.investigations: dict[str, InvestigationSummary] = {}
         self.active_incidents: dict[str, str] = {}      # service -> incident_id
@@ -109,8 +111,10 @@ class Engine:
         try:
             self.ro_store = await asyncio.to_thread(d.get_store, True)
         except Exception:
-            log.exception("read-only store unavailable, using RW store")
-            self.ro_store = self.store
+            # Never hand the admin store to the agents: wrap it in the read-only guard instead.
+            log.exception("read-only store unavailable (check CLICKHOUSE_AGENT_USER/PASSWORD): agents get a guarded view")
+            self.ro_store = GuardedStore(self.store)
+            self.ro_degraded = True
         await self.db(d.init_schema, self.store)
         n = await self.db(lambda: self.store.query("SELECT count() AS n FROM sentinelle.requests_5m_history"))
         if not n or int(list(n[0].values())[0]) == 0:
@@ -291,6 +295,11 @@ class Engine:
     # ---- demo controls ----
     async def inject(self, scenario: str) -> dict:
         t0 = self.sim_next or self.sim_now()
+        # a new injection is a new incident: free the services whose last investigation was rejected
+        for iid, w in list(self._watch.items()):
+            if w.get("release_only"):
+                del self._watch[iid]
+                self.active_incidents.pop(w["service"], None)
         async with self._lock:
             inj_id = await self.db(self.deps.scenarios.start, self.store, scenario, t0)
         data = {"injection_id": inj_id, "scenario": scenario, "sim_time": t0.isoformat()}
@@ -306,6 +315,10 @@ class Engine:
         if answer == "no":
             inv.status = "rejected"
             inv.finished_at = _now()
+            # The service stays blocked while the metric is still out of band (no re-investigation loop
+            # after a "no"), then frees itself once back in band, or right away on a new injection.
+            self._watch[investigation_id] = {"service": inv.incident.service, "metric": inv.incident.metric,
+                                             "ok": 0, "release_only": True}
             for p in inv.plan:
                 if p.step == 8:
                     p.status = "done"
@@ -355,6 +368,9 @@ class Engine:
             w["ok"] = 0 if p.get("out") else w["ok"] + 1
             if w["ok"] >= 2:
                 del self._watch[iid]
+                if w.get("release_only"):
+                    self.active_incidents.pop(w["service"], None)
+                    continue
                 inv = self.investigations.get(iid)
                 if inv:
                     inv.status = "resolved"
@@ -380,6 +396,8 @@ class Engine:
         self.active_incidents.clear()
         self._watch.clear()
         self.bus.clear()
+        # tells the fronts to drop their series and investigation: sim time jumps back here
+        self.publish("reset", {"sim_start": self.sim_start.isoformat()})
         try:
             await self._refresh_forecast()
         except Exception:
