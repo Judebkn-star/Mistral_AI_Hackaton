@@ -5,7 +5,7 @@ import json
 import logging
 import re
 import threading
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -235,8 +235,12 @@ class ClickHouseStore:
         if "." not in table:
             table = "sentinelle." + table
         cols = list(rows[0].keys())
+        def _val(v: Any) -> Any:
+            if isinstance(v, datetime) and v.tzinfo is None:
+                return v.replace(tzinfo=timezone.utc)
+            return v
         with self._lock:
-            self._client.insert(table, [[r[c] for c in cols] for r in rows], column_names=cols)
+            self._client.insert(table, [[_val(r[c]) for c in cols] for r in rows], column_names=cols)
 
 
 # ---------------------------------------------------------------- factory

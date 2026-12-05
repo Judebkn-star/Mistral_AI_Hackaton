@@ -164,21 +164,72 @@ def _find(d, *names):
     return None
 
 
+def _find_scalar(d, *names):
+    """First scalar (int/float/str) value for any of `names` found recursively in dicts/lists."""
+    if isinstance(d, dict):
+        for n in names:
+            v = d.get(n)
+            if isinstance(v, (int, float, str)):
+                return v
+        for v in d.values():
+            r = _find_scalar(v, *names)
+            if r is not None:
+                return r
+    elif isinstance(d, list):
+        for v in d:
+            r = _find_scalar(v, *names)
+            if r is not None:
+                return r
+    return None
+
+
 def _fmt(v, suffix="", nd=1):
     if v is None:
         return "—"
     if isinstance(v, (int, float)):
-        return f"{v:.{nd}f}".rstrip("0").rstrip(".") + suffix
+        s = f"{v:.{nd}f}"
+        if "." in s:
+            s = s.rstrip("0").rstrip(".")
+        return s + suffix
     return str(v)
 
 
 def build_numbers(backtest, ev) -> list[dict]:
-    lead = _find(backtest, "lead_time_min", "lead_time_minutes", "mean_lead_time_min", "lead_time")
-    cause = _find(ev, "cause_found_rate", "cause_correct_rate", "cause_accuracy", "accuracy")
-    n_runs = _find(ev, "n_runs", "runs", "n")
-    cost = _find(ev, "avg_cost_usd", "mean_cost_usd", "cost_usd")
-    dur = _find(ev, "avg_latency_s", "mean_latency_s", "avg_duration_s", "latency_s")
-    saved = _find(ev, "payments_saved", "payments_saved_per_hour", "saved_payments")
+    lead = _find_scalar(backtest, "lead_time_min", "mean_lead_time_min", "lead_time")
+    if lead is None and isinstance(backtest, dict):
+        ltm = backtest.get("lead_time_minutes")
+        if isinstance(ltm, (int, float, str)):
+            lead = ltm
+        elif isinstance(ltm, dict):
+            means = [v["mean"] for v in ltm.values() if isinstance(v, dict) and isinstance(v.get("mean"), (int, float))]
+            if means:
+                lead = sum(means) / len(means)
+    cause = _find_scalar(ev, "cause_found_rate", "cause_correct_rate", "cause_accuracy", "accuracy")
+    n_runs = _find_scalar(ev, "n_runs", "n")
+    if isinstance(ev, dict):
+        cc = ev.get("cause_correct")
+        if isinstance(cc, dict) and isinstance(cc.get("x"), (int, float)) and isinstance(cc.get("y"), (int, float)) and cc["y"] > 0:
+            if cause is None:
+                cause = cc["x"] / cc["y"]
+            if n_runs is None:
+                n_runs = int(cc["y"])
+        if n_runs is None and isinstance(ev.get("runs"), list):
+            n_runs = len(ev["runs"])
+    cost = _find_scalar(ev, "avg_cost_usd", "mean_cost_usd", "cost_usd")
+    dur = _find_scalar(ev, "avg_latency_s", "mean_latency_s", "avg_duration_s", "latency_s")
+    if dur is None:
+        dur_ms = _find_scalar(ev, "avg_latency_ms", "mean_latency_ms")
+        if isinstance(dur_ms, (int, float)):
+            dur = dur_ms / 1000.0
+    saved = _find_scalar(ev, "payments_saved", "payments_saved_per_hour", "saved_payments")
+    if saved is None:
+        saved = _find_scalar(backtest, "payments_saved", "payments_saved_per_hour", "saved_payments")
+    if saved is None and isinstance(backtest, dict) and isinstance(backtest.get("payments_saved"), dict):
+        ps = backtest["payments_saved"]
+        if isinstance(ps.get("real_saved"), (int, float)):
+            saved = ps["real_saved"]
+        elif isinstance(ps.get("q50"), (int, float)) and ps["q50"] > 0:
+            saved = ps["q50"]
     cause_val = "—"
     if isinstance(cause, (int, float)):
         cause_val = f"{cause * 100:.0f} %" if cause <= 1 else f"{cause:.0f} %"
@@ -192,6 +243,11 @@ def build_numbers(backtest, ev) -> list[dict]:
         if dur is not None:
             parts.append(_fmt(dur, " s", 0))
         cd = " · ".join(parts)
+    saved_detail = "Paiements évités en échec grâce à l'action validée, estimation."
+    if isinstance(backtest, dict) and isinstance(backtest.get("payments_saved"), dict):
+        ps = backtest["payments_saved"]
+        if isinstance(ps.get("q10"), (int, float)) and isinstance(ps.get("q90"), (int, float)) and ps.get("q90", 0) > 0:
+            saved_detail = f"Prévu sans action : q50 {_fmt(ps.get('q50'), '', 0)} (q10 {_fmt(ps['q10'], '', 0)} – q90 {_fmt(ps['q90'], '', 0)})."
     return [
         {"key": "lead_time", "label": "Avance sur la panne", "value": _fmt(lead, " min", 0),
          "detail": "Délai entre l'alerte de Sentinelle et la panne visible, sur la fenêtre jamais vue."},
@@ -200,7 +256,7 @@ def build_numbers(backtest, ev) -> list[dict]:
         {"key": "cost_duration", "label": "Coût et durée d'une enquête", "value": cd,
          "detail": "Moyenne par enquête, de la détection à la proposition."},
         {"key": "payments_saved", "label": "Paiements sauvés", "value": _fmt(saved, "", 0),
-         "detail": "Paiements évités en échec grâce à l'action validée, estimation."},
+         "detail": saved_detail},
     ]
 
 

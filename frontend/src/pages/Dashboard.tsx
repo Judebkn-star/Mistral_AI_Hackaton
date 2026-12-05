@@ -2,32 +2,50 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { useStore } from "../store";
 import { TopBar } from "../components/TopBar";
 
-const NAMES: Record<string, string> = { timestral: "Timestral", mock: "Timestral", "mock-seasonal": "Timestral", fixed: "Seuil fixe", threshold: "Seuil fixe", seasonal_naive: "Même heure la veille", naive: "Même heure la veille" };
+const NAMES: Record<string, string> = { timestral: "Timestral", "mock-seasonal": "mock-seasonal", fixed: "Seuil fixe", threshold: "Seuil fixe", seasonal_naive: "Même heure la veille", naive: "Même heure la veille" };
 function pretty(k: string) {
   const l = k.toLowerCase();
-  if (/timestral/.test(l) || /mock/.test(l)) return "Timestral";
+  if (/mock/.test(l)) return "mock-seasonal";
+  if (/timestral/.test(l)) return "Timestral";
   if (/seuil|fixed|thresh/.test(l)) return "Seuil fixe";
   if (/veille|naive|seasonal|yesterday/.test(l)) return "Même heure la veille";
   return NAMES[k] ?? k;
 }
 
-/** Accepts several shapes: array of {model,mae,coverage_80}, or {model: {mae, coverage_80}}. */
-function backtestRows(bt: any): { model: string; mae: number; coverage: number }[] {
+/** Accepts several shapes: array of {model,mae,coverage_80}, {models: {name: {mae|mae_relative, coverage_80}}}, or {model: {mae, coverage_80}}. */
+function backtestRows(bt: any): { model: string; mae: number; coverage: number | null }[] {
   if (!bt) return [];
   let arr: any[] = [];
   if (Array.isArray(bt)) arr = bt;
   else if (Array.isArray(bt.models)) arr = bt.models;
-  else if (Array.isArray(bt.results)) arr = bt.results;
-  else if (typeof bt === "object") arr = Object.entries(bt).filter(([, v]) => v && typeof v === "object" && !Array.isArray(v)).map(([k, v]: any) => ({ model: k, ...v }));
-  return arr.map((r) => ({ model: pretty(String(r.model ?? r.name ?? "?")), mae: Number(r.mae ?? r.MAE ?? 0), coverage: Number(r.coverage_80 ?? r.coverage ?? 0) }))
-    .filter((r) => r.mae || r.coverage);
+  else if (bt.models && typeof bt.models === "object") {
+    arr = Object.entries(bt.models)
+      .filter(([k, v]) => !k.startsWith("_") && v && typeof v === "object" && !Array.isArray(v))
+      .map(([k, v]: any) => ({ model: k, ...v }));
+  } else if (Array.isArray(bt.results)) arr = bt.results;
+  else if (typeof bt === "object") {
+    arr = Object.entries(bt)
+      .filter(([k, v]) => !k.startsWith("_") && v && typeof v === "object" && !Array.isArray(v))
+      .map(([k, v]: any) => ({ model: k, ...v }));
+  }
+  return arr.map((r) => {
+    const rawCov = r.coverage_80 ?? r.coverage;
+    return {
+      model: pretty(String(r.model ?? r.name ?? "?")),
+      mae: Number(r.mae ?? r.MAE ?? r.mae_relative ?? 0),
+      coverage: rawCov == null ? null : Number(rawCov),
+    };
+  }).filter((r) => r.mae || r.coverage != null);
 }
 
 export default function Dashboard() {
   const { state } = useStore();
   const res = state.results;
   const rows = backtestRows(res?.backtest);
-  const cov = rows.map((r) => ({ ...r, coverage: r.coverage <= 1 ? r.coverage * 100 : r.coverage }));
+  const cov = rows.map((r) => ({
+    ...r,
+    coverage: r.coverage == null ? null : (r.coverage <= 1 ? r.coverage * 100 : r.coverage),
+  }));
   return (
     <div className="dash">
       <TopBar />
@@ -45,7 +63,7 @@ export default function Dashboard() {
               <ResponsiveContainer>
                 <BarChart data={cov} margin={{ left: 0, right: 10, top: 6 }}>
                   <CartesianGrid stroke="#ffffff14" vertical={false} />
-                  <XAxis dataKey="model" stroke="#8d97b8" tick={{ fill: "#c6cde6", fontSize: 14 }} tickLine={false} />
+                  <XAxis dataKey="model" interval={0} stroke="#8d97b8" tick={{ fill: "#c6cde6", fontSize: 13 }} tickLine={false} />
                   <YAxis stroke="#8d97b8" tick={{ fill: "#8d97b8", fontSize: 13 }} tickLine={false} axisLine={false} width={50} />
                   <Tooltip contentStyle={{ background: "#0b1020", border: "1px solid #243056", borderRadius: 10 }} cursor={{ fill: "#ffffff08" }} />
                   <Bar dataKey="mae" name="MAE" fill="#d4a63a" radius={[4, 4, 0, 0]} maxBarSize={80} />
@@ -61,7 +79,7 @@ export default function Dashboard() {
               <thead><tr><th>Méthode</th><th>MAE</th><th>Couverture 80 %</th></tr></thead>
               <tbody>{cov.map((r) => (
                 <tr key={r.model} style={r.model === "Timestral" ? { color: "var(--gold)", fontWeight: 600 } : undefined}>
-                  <td>{r.model}</td><td className="tnum">{r.mae.toFixed(2)}</td><td className="tnum">{r.coverage.toFixed(0)} %</td>
+                  <td>{r.model}</td><td className="tnum">{r.mae.toFixed(3)}</td><td className="tnum">{r.coverage == null ? "—" : `${r.coverage.toFixed(0)} %`}</td>
                 </tr>))}</tbody>
             </table>
           ) : <div className="empty">—</div>}

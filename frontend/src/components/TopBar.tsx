@@ -2,9 +2,13 @@ import { NavLink } from "react-router-dom";
 import { api, Scenario } from "../api";
 import { useStore } from "../store";
 
+function parseUtc(ts: string): Date {
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(ts) ? ts : `${ts}Z`);
+}
+
 function Clock() {
   const { state } = useStore();
-  const t = state.simNow ? new Date(state.simNow) : null;
+  const t = state.simNow ? parseUtc(state.simNow) : null;
   return (
     <div className="clock">
       <small>Horloge simulée</small>
