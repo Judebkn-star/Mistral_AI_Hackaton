@@ -2,11 +2,11 @@ import pytest
 
 from sentinelle_agents.config import Settings
 from sentinelle_agents.llm import parse_json
-from sentinelle_agents.pii import mask_pii
+from sentinelle_agents.pii import mask_pii, scrub
 from sentinelle_agents.runner import run_investigation
 from sentinelle_agents.stubs import build_stubs
 from sentinelle_agents.tools import UnsafeSql, guard_readonly
-from sentinelle_agents.tracing import NoopTracer
+from sentinelle_agents.tracing import LangfuseTracer, NoopTracer
 
 
 def run(name):
@@ -71,3 +71,57 @@ def test_sql_select_accepte():
 
 def test_parse_json_tolere_le_texte_autour():
     assert parse_json('Voici :\n```json\n{"a": 1}\n```') == {"a": 1}
+
+
+def test_ipv6_masquee_mais_heures_lisibles():
+    out = mask_pii("à 2026-12-05 14:05:00 depuis 2001:db8::7334 et ::1, puis fe80:0:0:0:202:b3ff:fe1e:8329")
+    assert "14:05:00" in out
+    assert "2001:db8" not in out and "::1" not in out and "fe80" not in out
+    assert out.count("<IP>") == 3
+
+
+def test_scrub_parcourt_dicts_et_listes():
+    out = scrub({"rows": ["10.0.0.1", {"mail": "a@b.fr"}], "n": 3})
+    assert out == {"rows": ["<IP>", {"mail": "<EMAIL>"}], "n": 3}
+
+
+class _FakeObs:
+    def __init__(self, **kw):
+        self.calls = [kw]
+
+    def update(self, **kw):
+        self.calls.append(kw)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class _FakeLangfuse:
+    def __init__(self):
+        self.obs = []
+
+    def start_as_current_observation(self, **kw):
+        self.obs.append(_FakeObs(**kw))
+        return self.obs[-1]
+
+    def get_current_trace_id(self):
+        return "t1"
+
+
+def test_langfuse_recoit_des_traces_masquees():
+    tracer = LangfuseTracer.__new__(LangfuseTracer)
+    tracer._lf = _FakeLangfuse()
+    tracer._trace_id = None
+    with tracer.run("enquete", input={"ip": "10.2.3.4"}) as root:
+        with tracer.span("tool:sql", input="SELECT ...", as_type="tool") as t:
+            t.update(output="client jean@exemple.fr depuis 10.2.3.4")
+        with tracer.generation("orchestrator", "m", "user_id=abc123") as g:
+            g.update(output="ok", usage_details={"input": 5}, cost_details={"total": 0.1})
+        root.update(output={"who": ["jean@exemple.fr"]})
+    sent = repr([o.calls for o in tracer._lf.obs])
+    assert "10.2.3.4" not in sent and "jean@exemple.fr" not in sent and "abc123" not in sent
+    gen = tracer._lf.obs[2].calls[1]
+    assert gen["usage_details"] == {"input": 5} and gen["cost_details"] == {"total": 0.1}
