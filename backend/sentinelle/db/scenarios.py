@@ -151,4 +151,4 @@ def reset_live(store: Store, sim_start: datetime) -> None:
     store.command("INSERT INTO sentinelle.requests_5m SELECT * FROM sentinelle.requests_5m_history "
                   f"WHERE ts < {s}")
     store.command(f"INSERT INTO sentinelle.events SELECT * FROM sentinelle.events_history WHERE ts < {s}")
-    store.command(f"ALTER TABLE {INJ} UPDATE active = 0 WHERE active = 1 SETTINGS mutations_sync = 2")
+    store.command(f"TRUNCATE TABLE {INJ}")
