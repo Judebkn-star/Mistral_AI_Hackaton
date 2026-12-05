@@ -204,3 +204,11 @@ a{color:var(--gold);text-decoration:none}
   .decision{padding:12px 18px}
   .svc-list{gap:4px}
 }
+@media (max-height:950px){
+  .svc{padding:4px 9px}
+  .svc .spark{height:30px}
+  .svc .val{font-size:12px}
+  .panel{padding:12px 14px}
+  .step{font-size:14px}
+}
+.svc .nm{white-space:nowrap}.svc>div:first-child{white-space:nowrap}

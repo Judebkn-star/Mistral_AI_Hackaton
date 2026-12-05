@@ -29,7 +29,7 @@ export function MainChart({ points, forecast, metric, height }: { points: Series
   const fmtY = (v: number) => (metric === "error_rate" ? `${(v * 100).toFixed(v < 0.1 ? 1 : 0)} %` : metric === "p95_ms" ? `${Math.round(v)}` : `${Math.round(v)}`);
   return (
     <ResponsiveContainer width="100%" height={height ?? "100%"}>
-      <ComposedChart data={rows} margin={{ top: 14, right: 18, left: 4, bottom: 4 }}>
+      <ComposedChart data={rows} margin={{ top: 24, right: 26, left: 4, bottom: 4 }}>
         <CartesianGrid stroke="#ffffff14" strokeWidth={1} vertical={false} />
         <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} tickFormatter={hhmm}
           stroke="#8d97b8" tick={{ fill: "#8d97b8", fontSize: 13 }} tickLine={false} axisLine={{ stroke: "#243056" }} minTickGap={50} />
@@ -46,7 +46,7 @@ export function MainChart({ points, forecast, metric, height }: { points: Series
           dot={(p: any) => (p.payload.out && p.cx != null ? <circle key={p.key ?? p.index} cx={p.cx} cy={p.cy} r={4.5} fill="#ff4d5e" stroke="#0b1020" strokeWidth={1} /> : <g key={p.key ?? p.index} />)}
           activeDot={{ r: 4, fill: "#e8ecf8" }} />
         <ReferenceLine x={now} stroke="#e8ecf8" strokeOpacity={0.55} strokeDasharray="2 3"
-          label={{ value: "maintenant", position: "insideTopLeft", fill: "#e8ecf8", fontSize: 12, dy: -4, dx: 4 }} />
+          label={{ value: "maintenant", position: "top", fill: "#e8ecf8", fontSize: 12, dy: -2 }} />
       </ComposedChart>
     </ResponsiveContainer>
   );
