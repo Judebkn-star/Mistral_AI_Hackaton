@@ -4,7 +4,7 @@
 // Si le back ne répond pas, il bascule sur le moteur de démo hors ligne, et l'interface le dit.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react";
 import { DemoEngine, METRICS, SERVICES } from "./demo";
-import type { AgentMessage, Decision, Health, Incident, Metric, PlanStep, Scenario, SentinelleEvent, SeriesPoint } from "./types";
+import type { AgentMessage, Decision, ForecastPoint, Health, Incident, Metric, PlanStep, Scenario, SentinelleEvent, SeriesPoint } from "./types";
 
 const KEEP = 72;
 
@@ -30,16 +30,18 @@ interface State {
   health: Health | null;
   simNow: string | null;
   series: Record<string, SeriesPoint[]>;
+  forecast: Record<string, ForecastPoint[]>;
   current: Investigation | null;
   past: Investigation[];
   injecting: string | null;
 }
 
-const initial: State = { mode: "connecting", health: null, simNow: null, series: {}, current: null, past: [], injecting: null };
+const initial: State = { mode: "connecting", health: null, simNow: null, series: {}, forecast: {}, current: null, past: [], injecting: null };
 
 type ActionT =
   | { type: "mode"; mode: State["mode"]; health?: Health | null }
   | { type: "series"; series: Record<string, SeriesPoint[]> }
+  | { type: "forecast"; forecast: Record<string, ForecastPoint[]> }
   | { type: "event"; ev: SentinelleEvent };
 
 function patchCurrent(s: State, id: string | undefined, fn: (i: Investigation) => Investigation): State {
@@ -50,6 +52,7 @@ function patchCurrent(s: State, id: string | undefined, fn: (i: Investigation) =
 function reducer(s: State, a: ActionT): State {
   if (a.type === "mode") return { ...s, mode: a.mode, health: a.health ?? s.health };
   if (a.type === "series") return { ...s, series: { ...s.series, ...a.series } };
+  if (a.type === "forecast") return { ...s, forecast: { ...s.forecast, ...a.forecast } };
   const { type, data } = a.ev;
   switch (type) {
     case "tick": {
@@ -61,6 +64,12 @@ function reducer(s: State, a: ActionT): State {
         series[k] = [...prev, { ts: p.ts, value: p.value, q10: p.q10, q50: p.q50, q90: p.q90, out: p.out }].slice(-KEEP);
       }
       return { ...s, series, simNow: data.sim_now };
+    }
+    case "forecast": {
+      // Le back publie la fourchette de l'heure suivante à chaque nouvelle prévision.
+      const forecast = { ...s.forecast };
+      for (const f of (data.series ?? []) as { service: string; metric: Metric; points: ForecastPoint[] }[]) forecast[`${f.service}:${f.metric}`] = f.points;
+      return { ...s, forecast };
     }
     case "injection":
       return { ...s, injecting: data.scenario, current: s.current && s.current.status !== "resolved" ? s.current : null };
@@ -174,15 +183,18 @@ export function SentinelleProvider({ children }: { children: React.ReactNode }) 
             );
             const f = new Map(r.forecast.map((p) => [p.ts, p]));
             const pts = r.points.map((p) => {
-              const b = f.get(p.ts) ?? { q10: p.value, q50: p.value, q90: p.value };
+              const b = f.get(p.ts);
+              if (!b) return { ts: p.ts, value: p.value, q10: null, q50: null, q90: null, out: false };
               return { ts: p.ts, value: p.value, q10: b.q10, q50: b.q50, q90: b.q90, out: p.value > b.q90 || p.value < b.q10 };
             });
-            return [`${s}:${m}`, pts] as const;
+            return [`${s}:${m}`, pts, r.forecast] as const;
           }),
         );
         const settled = await Promise.allSettled(loads);
         if (cancelled) return;
-        dispatch({ type: "series", series: Object.fromEntries(settled.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []))) });
+        const ok = settled.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []));
+        dispatch({ type: "series", series: Object.fromEntries(ok.map(([k, pts]) => [k, pts])) });
+        dispatch({ type: "forecast", forecast: Object.fromEntries(ok.map(([k, , fc]) => [k, fc])) });
         es = new EventSource("/api/stream");
         es.onmessage = (m) => {
           try {

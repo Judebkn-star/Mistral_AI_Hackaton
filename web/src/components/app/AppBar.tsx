@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useSentinelle } from "@/lib/store";
+import { parseTs } from "@/lib/types";
 
 const LINKS = [
   { href: "/salle", label: "Salle de contrôle", short: "Salle" },
@@ -16,7 +17,7 @@ const LINKS = [
 export default function AppBar() {
   const path = usePathname();
   const { mode, health, simNow } = useSentinelle();
-  const clock = simNow ? new Date(simNow).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "--:--";
+  const clock = simNow ? parseTs(simNow).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "--:--";
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-[color-mix(in_srgb,var(--bg)_85%,transparent)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-3 sm:gap-6 sm:px-5">

@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const API = process.env.SENTINELLE_API ?? "http://localhost:8000";
 
 const nextConfig: NextConfig = {
+  // Le gzip de Next retient les événements SSE de /api/stream par paquets : on le coupe.
+  compress: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
