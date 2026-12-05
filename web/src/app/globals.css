@@ -107,11 +107,14 @@ body {
 .stage {
   background: linear-gradient(180deg, var(--stage-from) 0%, var(--stage-to) 100%);
 }
+/* Plus de cartes : le contenu se pose sur le fond, les blocs se séparent par un filet et de l'espace. */
 .card {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  box-shadow: var(--shadow);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 0;
 }
 .chip-orch { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }
 .chip-critic { background: color-mix(in srgb, var(--plum) 15%, transparent); color: var(--plum); }
