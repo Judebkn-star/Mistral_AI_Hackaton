@@ -72,7 +72,7 @@ Vue `sentinelle.metrics_5m` (ts, service, metric, value), toutes les 5 minutes, 
 
 ## Points à savoir
 
-- **Origine non confirmée.** Ces 65 664 lignes sont peut-être la version générée du mode dev du contrat, et non la télémétrie réelle de la track 2 (ClickStack, boutique OpenTelemetry). Le mapping `sql/mapping_track2.sql` n'est pas écrit.
+- **Origine non confirmée.** Ces 65 664 lignes sont probablement générées (mode dev du contrat). La vraie télémétrie de la track 2 est `otel_v2.otel_traces_1m` sur le serveur public `demo` (16 services, du 2026-10-22 au 2026-10-24, pas d une minute, sans version ni hôte) : voir [RESULTATS.md](RESULTATS.md). `sql/mapping_track2.sql` n est pas adapté à cette table.
 - **Pas de panne dans l'historique.** Les 8 changements sont sans effet visible ; les pannes (`payment_v23`, `cart_slow`, `spike_after_deploy`) sont injectées au rejeu.
 - **Fenêtre jamais vue pour le backtest :** à choisir en fin d'historique (par exemple le dernier jour, 2026-12-04 12:00 → 2026-12-05 11:55), après avoir fixé le contexte d'entraînement.
 - **Tables du direct** (`requests_5m`, `events`) : vides jusqu'au démarrage du rejeu.
