@@ -1,0 +1,75 @@
+{
+  "llm_mode": "mistral",
+  "forecaster": "Timestral-209M",
+  "n_runs": 3,
+  "runs": [
+    {
+      "scenario": "payment_v23",
+      "run": 0,
+      "status": "awaiting_approval",
+      "outcome": "agreed",
+      "action": "rollback",
+      "cause_service": "payment",
+      "truth": {
+        "service": "payment",
+        "dimension": "version",
+        "value": "v2.3",
+        "action": "rollback"
+      },
+      "cause_correct": false,
+      "latency_ms": 39673,
+      "cost_usd": 0.036354840000000006,
+      "trace_url": "https://cloud.langfuse.com/project/cmxabd0t3014mad0j7byqu2k0/traces/d7989b4d477eff561693de3fdbc2d6ab",
+      "headline": "Revenir à la version précédente de payment : ~3212 paiements sauvés par heure (q90 : 4170)",
+      "investigation_id": "2056aace"
+    },
+    {
+      "scenario": "cart_slow",
+      "run": 0,
+      "status": "awaiting_approval",
+      "outcome": "agreed",
+      "action": "rollback",
+      "cause_service": "cart",
+      "truth": {
+        "service": "cart",
+        "dimension": "config",
+        "value": null,
+        "action": "rollback"
+      },
+      "cause_correct": true,
+      "latency_ms": 71168,
+      "cost_usd": 0.04854344,
+      "trace_url": "https://cloud.langfuse.com/project/cmxabd0t3014mad0j7byqu2k0/traces/59b86ebfdab768d2fed654fef313d0bf",
+      "headline": "Revenir à la version précédente de cart : ~162 requêtes sauvées par heure (q90 : 231)",
+      "investigation_id": "dc8c6e88"
+    },
+    {
+      "scenario": "spike_after_deploy",
+      "run": 0,
+      "status": "awaiting_approval",
+      "outcome": "agreed",
+      "action": "scale_up",
+      "cause_service": "frontend",
+      "truth": {
+        "service": "frontend",
+        "dimension": "traffic",
+        "value": null,
+        "action": "scale_up"
+      },
+      "cause_correct": true,
+      "latency_ms": 29272,
+      "cost_usd": 0.03639882,
+      "trace_url": "https://cloud.langfuse.com/project/cmxabd0t3014mad0j7byqu2k0/traces/288118f04ed5f59997b95ddb065b4412",
+      "headline": "Ajouter de la capacité sur frontend : ~1447 requêtes sauvées par heure (q90 : 3502)",
+      "investigation_id": "7c904d1f"
+    }
+  ],
+  "cause_correct": {
+    "x": 2,
+    "y": 3
+  },
+  "cause_found_rate": 0.6666666666666666,
+  "avg_latency_ms": 46704.333333333336,
+  "avg_latency_s": 46.7,
+  "avg_cost_usd": 0.04043
+}

@@ -12,12 +12,12 @@ import { ACTION_LABEL } from "@/lib/types";
 
 interface Num { key: string; label: string; value: string; detail: string }
 
-// Repli quand le back ne répond pas : les chiffres de docs/RESULTATS.md (branche worktree-natalia-sql),
+// Repli quand le back ne répond pas : les chiffres de docs/RESULTATS.md et docs/resultats_eval.json,
 // mesurés sur la vraie panne de la track 2.
 const FALLBACK: Num[] = [
   { key: "lead", label: "Lead over the outage, against a fixed threshold", value: "0 min", detail: "Timestral and the fixed threshold both alert 5 min after the start." },
-  { key: "cause", label: "Cause found (\"right cause\" score)", value: "—", detail: "Computed by evaluate.py on the incident set, in the back end." },
-  { key: "cost", label: "Cost of one investigation", value: "1.5 ¢", detail: "Mistral Large 4 and Small test run, traced in Langfuse." },
+  { key: "cause", label: "Cause found (\"right cause\" score)", value: "2 / 3", detail: "evaluate.py in real mode, one run per outage. Right service and right action 3 times out of 3; the payment miss leaves out version v2.3." },
+  { key: "cost", label: "Cost and duration of one investigation", value: "4 ¢ · 47 s", detail: "Measured average ($0.040, 46.7 s) with Mistral Large 4, Small and Timestral-209M, traced in Langfuse." },
   { key: "saved", label: "Payments saved (real)", value: "≈ 47,800", detail: "Failures avoided if the rollback ran at the alert. The real figure exceeds q90: Timestral underestimates the duration." },
 ];
 
@@ -38,8 +38,10 @@ export default function TableauPage() {
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((r: { numbers?: Num[] }) => {
         if (r.numbers?.length) {
-          setNums(r.numbers);
-          setSource("GET /api/results");
+          // Un chiffre vide ("—") ou mal formaté (un dict Python brut) garde la valeur de RESULTATS.md à la même place.
+          const clean = (n: Num) => !!n.value && n.value !== "—" && !/^[{[]/.test(n.value);
+          setNums(r.numbers.map((n, i) => (clean(n) || !FALLBACK[i] ? n : { ...n, value: FALLBACK[i].value })));
+          setSource("GET /api/results, supplemented by docs/RESULTATS.md");
         }
       })
       .catch(() => {});

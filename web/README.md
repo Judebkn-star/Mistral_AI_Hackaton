@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sentinelle · front web (Next.js)
 
-## Getting Started
+Landing animée, salle de contrôle (`/salle`), tableau de bord (`/tableau`) et validation sur téléphone (`/m/<id>`).
 
-First, run the development server:
+## Lancer
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm --prefix web install
+npm --prefix web run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Le front appelle `/api/*`. Next redirige ces appels vers le back FastAPI, sur `SENTINELLE_API` (par défaut `http://localhost:8000`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Avec le back de `backend/` :
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cd backend && ../.venv/bin/python -m uvicorn sentinelle.api.main:app --port 8000
+SENTINELLE_API=http://localhost:8000 npm --prefix web run dev
+```
 
-## Learn More
+Si le back ne répond pas, le front bascule sur un moteur de démo hors ligne (`src/lib/demo.ts`). Le badge de l'en-tête affiche alors « Démo hors ligne » au lieu de « En direct ».
 
-To learn more about Next.js, take a look at the following resources:
+## Démo avec le téléphone
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm --prefix web run build && npm --prefix web run start   # port 3000, version de production
+scripts/tunnel.sh 3000                                     # tunnel cloudflared vers le port 3000
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Copiez l'URL `https://….trycloudflare.com` dans `PUBLIC_URL` du `.env`, puis relancez le back. La carte de décision affiche alors un QR code vers `/m/<id>`, et le lien vers la trace Langfuse de l'enquête.
 
-## Deploy on Vercel
+## Points à connaître
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Le contrat suivi est `docs/CONTRATS.md` §7. Le flux SSE `/api/stream` est lu dans `src/lib/store.tsx`.
+- `compress: false` dans `next.config.ts` : le gzip de Next retenait les événements SSE par paquets.
+- Le back envoie le temps simulé sans fuseau. `parseTs` (dans `src/lib/types.ts`) le lit en UTC.
+- `/api/series` ne renvoie la prévision que pour l'heure suivante. Le graphique trace la fourchette là où elle existe, et la prévision à droite du point en direct.

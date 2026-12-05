@@ -5,7 +5,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react";
 import { DemoEngine, METRICS, SERVICES } from "./demo";
 import { onAnswer, publishInvestigation, sendAnswer } from "./demoShare";
-import type { AgentMessage, Decision, Health, Incident, Metric, PlanStep, Scenario, SentinelleEvent, SeriesPoint } from "./types";
+import type { AgentMessage, Decision, ForecastPoint, Health, Incident, Metric, PlanStep, Scenario, SentinelleEvent, SeriesPoint } from "./types";
 
 const KEEP = 72;
 
@@ -20,6 +20,7 @@ export interface Investigation {
   decision: Decision | null;
   status: "running" | "awaiting_approval" | "approved" | "rejected" | "resolved";
   mobilePath: string | null;
+  traceUrl: string | null;
   actions: { to: string; text: string }[];
   startedAt: number;
   finishedAt: number | null;
@@ -31,16 +32,18 @@ interface State {
   health: Health | null;
   simNow: string | null;
   series: Record<string, SeriesPoint[]>;
+  forecast: Record<string, ForecastPoint[]>;
   current: Investigation | null;
   past: Investigation[];
   injecting: string | null;
 }
 
-const initial: State = { mode: "connecting", health: null, simNow: null, series: {}, current: null, past: [], injecting: null };
+const initial: State = { mode: "connecting", health: null, simNow: null, series: {}, forecast: {}, current: null, past: [], injecting: null };
 
 type ActionT =
   | { type: "mode"; mode: State["mode"]; health?: Health | null }
   | { type: "series"; series: Record<string, SeriesPoint[]> }
+  | { type: "forecast"; forecast: Record<string, ForecastPoint[]> }
   | { type: "event"; ev: SentinelleEvent };
 
 function patchCurrent(s: State, id: string | undefined, fn: (i: Investigation) => Investigation): State {
@@ -51,6 +54,7 @@ function patchCurrent(s: State, id: string | undefined, fn: (i: Investigation) =
 function reducer(s: State, a: ActionT): State {
   if (a.type === "mode") return { ...s, mode: a.mode, health: a.health ?? s.health };
   if (a.type === "series") return { ...s, series: { ...s.series, ...a.series } };
+  if (a.type === "forecast") return { ...s, forecast: { ...s.forecast, ...a.forecast } };
   const { type, data } = a.ev;
   switch (type) {
     case "tick": {
@@ -58,10 +62,18 @@ function reducer(s: State, a: ActionT): State {
       for (const p of data.points as (SeriesPoint & { service: string; metric: Metric })[]) {
         const k = `${p.service}:${p.metric}`;
         const prev = series[k] ?? [];
+        const point = { ts: p.ts, value: p.value, q10: p.q10, q50: p.q50, q90: p.q90, out: p.out };
         if (prev.length && prev[prev.length - 1].ts === p.ts) continue;
-        series[k] = [...prev, { ts: p.ts, value: p.value, q10: p.q10, q50: p.q50, q90: p.q90, out: p.out }].slice(-KEEP);
+        // Le temps simulé a reculé (remise à zéro) : on repart de ce point au lieu de mélanger deux journées.
+        series[k] = prev.length && prev[prev.length - 1].ts > p.ts ? [point] : [...prev, point].slice(-KEEP);
       }
       return { ...s, series, simNow: data.sim_now };
+    }
+    case "forecast": {
+      // Le back publie la fourchette de l'heure suivante à chaque nouvelle prévision.
+      const forecast = { ...s.forecast };
+      for (const f of (data.series ?? []) as { service: string; metric: Metric; points: ForecastPoint[] }[]) forecast[`${f.service}:${f.metric}`] = f.points;
+      return { ...s, forecast };
     }
     case "injection":
       return { ...s, injecting: data.scenario, current: s.current && s.current.status !== "resolved" ? s.current : null };
@@ -69,7 +81,8 @@ function reducer(s: State, a: ActionT): State {
       return {
         ...s,
         injecting: null,
-        past: s.current ? [s.current, ...s.past] : s.past,
+        // Une reconnexion du flux rejoue investigation_started : on n'archive pas deux fois la même enquête.
+        past: s.current && s.current.id !== data.investigation_id ? [s.current, ...s.past] : s.past,
         current: {
           id: data.investigation_id,
           incident: data.incident,
@@ -81,6 +94,7 @@ function reducer(s: State, a: ActionT): State {
           decision: null,
           status: "running",
           mobilePath: null,
+          traceUrl: null,
           actions: [],
           startedAt: Date.now(),
           finishedAt: null,
@@ -103,7 +117,14 @@ function reducer(s: State, a: ActionT): State {
     case "decision":
       return patchCurrent(s, data.investigation_id, (i) => ({ ...i, outcome: data.outcome, decision: data.decision, finishedAt: Date.now() }));
     case "approval_requested":
-      return patchCurrent(s, data.investigation_id, (i) => ({ ...i, status: "awaiting_approval", mobilePath: data.mobile_path }));
+      return patchCurrent(s, data.investigation_id, (i) => ({
+        ...i,
+        status: "awaiting_approval",
+        mobilePath: data.mobile_path,
+        traceUrl: data.trace_url ?? null,
+        // Le back envoie le coût total de l'enquête ici ; sinon on garde la somme des messages.
+        costUsd: typeof data.cost_usd === "number" ? data.cost_usd : i.costUsd,
+      }));
     case "approved":
       return patchCurrent(s, data.investigation_id, (i) => ({
         ...i,
@@ -115,7 +136,8 @@ function reducer(s: State, a: ActionT): State {
     case "resolved":
       return patchCurrent(s, data.investigation_id, (i) => ({ ...i, status: "resolved" }));
     case "reset":
-      return { ...s, current: null, injecting: null };
+      // Le back repart en arrière dans le temps simulé : séries et enquête en cours ne valent plus.
+      return { ...s, series: {}, forecast: {}, simNow: null, current: null, injecting: null, past: s.current ? [s.current, ...s.past] : s.past };
     default:
       return s;
   }
@@ -154,9 +176,34 @@ export function SentinelleProvider({ children }: { children: React.ReactNode }) 
       const engine = new DemoEngine();
       demo.current = engine;
       dispatch({ type: "series", series: engine.history() });
-      unsub = engine.subscribe((ev) => dispatch({ type: "event", ev }));
+      unsub = engine.subscribe((ev) => {
+        dispatch({ type: "event", ev });
+        if (ev.type === "reset") dispatch({ type: "series", series: engine.history() });
+      });
       engine.start();
       dispatch({ type: "mode", mode: "demo", health: { db: "demo", llm: "rules (demo)", forecaster: "seasonal demo", tracing: "off" } });
+    };
+
+    const loadSeries = async () => {
+      const loads = SERVICES.flatMap((s) =>
+        METRICS.map(async (m) => {
+          const r = await fetchJson<{ points: { ts: string; value: number }[]; forecast: ForecastPoint[] }>(
+            `/api/series?service=${s}&metric=${m}&hours=6`,
+          );
+          const f = new Map(r.forecast.map((p) => [p.ts, p]));
+          const pts: SeriesPoint[] = r.points.map((p) => {
+            const b = f.get(p.ts);
+            if (!b) return { ts: p.ts, value: p.value, q10: null, q50: null, q90: null, out: false };
+            return { ts: p.ts, value: p.value, q10: b.q10, q50: b.q50, q90: b.q90, out: p.value > b.q90 || p.value < b.q10 };
+          });
+          return [`${s}:${m}`, pts, r.forecast] as const;
+        }),
+      );
+      const settled = await Promise.allSettled(loads);
+      if (cancelled) return;
+      const ok = settled.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []));
+      dispatch({ type: "series", series: Object.fromEntries(ok.map(([k, pts]) => [k, pts])) });
+      dispatch({ type: "forecast", forecast: Object.fromEntries(ok.map(([k, , fc]) => [k, fc])) });
     };
 
     (async () => {
@@ -168,26 +215,15 @@ export function SentinelleProvider({ children }: { children: React.ReactNode }) 
           throw new Error("not the Sentinelle back end");
         }
         dispatch({ type: "mode", mode: "live", health });
-        const loads = SERVICES.flatMap((s) =>
-          METRICS.map(async (m) => {
-            const r = await fetchJson<{ points: { ts: string; value: number }[]; forecast: { ts: string; q10: number; q50: number; q90: number }[] }>(
-              `/api/series?service=${s}&metric=${m}&hours=6`,
-            );
-            const f = new Map(r.forecast.map((p) => [p.ts, p]));
-            const pts = r.points.map((p) => {
-              const b = f.get(p.ts) ?? { q10: p.value, q50: p.value, q90: p.value };
-              return { ts: p.ts, value: p.value, q10: b.q10, q50: b.q50, q90: b.q90, out: p.value > b.q90 || p.value < b.q10 };
-            });
-            return [`${s}:${m}`, pts] as const;
-          }),
-        );
-        const settled = await Promise.allSettled(loads);
+        await loadSeries();
         if (cancelled) return;
-        dispatch({ type: "series", series: Object.fromEntries(settled.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []))) });
         es = new EventSource("/api/stream");
         es.onmessage = (m) => {
           try {
-            dispatch({ type: "event", ev: JSON.parse(m.data) });
+            const ev = JSON.parse(m.data) as SentinelleEvent;
+            dispatch({ type: "event", ev });
+            // Après une remise à zéro, le back a rechargé son historique : on relit les séries.
+            if (ev.type === "reset") setTimeout(() => void loadSeries(), 400);
           } catch {
             /* ligne illisible : ignorée */
           }

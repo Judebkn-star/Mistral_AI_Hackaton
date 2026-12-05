@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { Investigation } from "@/lib/store";
+import QrApprove from "./QrApprove";
 import { ACTION_LABEL, AGENT, fmtValue, type AgentMessage, type PlanStep } from "@/lib/types";
 
 /* ---------- Plan de l'Orchestrateur ---------- */
@@ -111,6 +112,29 @@ export function Feed({ inv }: { inv: Investigation | null }) {
   );
 }
 
+// Aperçu des lignes renvoyées par l'outil : 5 lignes et 6 colonnes au plus, nombres arrondis.
+function RowsTable({ rows }: { rows: Record<string, unknown>[] }) {
+  const cols = Object.keys(rows[0] ?? {}).slice(0, 6);
+  const cell = (v: unknown) => (typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString("en-US") : v.toPrecision(3)) : String(v ?? ""));
+  return (
+    <div className="mt-1.5 overflow-x-auto rounded-lg border border-line">
+      <table className="w-full text-left font-mono text-[11px] tabular-nums">
+        <thead className="bg-panel-2 text-muted">
+          <tr>{cols.map((c) => <th key={c} className="px-2 py-1 font-semibold">{c}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.slice(0, 5).map((r, i) => (
+            <tr key={i} className="border-t border-line">
+              {cols.map((c) => <td key={c} className="whitespace-nowrap px-2 py-1">{cell(r[c])}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length > 5 && <p className="border-t border-line px-2 py-1 text-[11px] text-muted">+ {rows.length - 5} more row(s)</p>}
+    </div>
+  );
+}
+
 const VERDICT: Record<string, { label: string; cls: string }> = {
   agree: { label: "agrees", cls: "text-green" },
   compromise: { label: "compromise", cls: "text-amber" },
@@ -173,7 +197,32 @@ function Message({ m, verdict }: { m: AgentMessage; verdict?: string }) {
             </AnimatePresence>
           </div>
         ) : m.kind === "tool_result" ? (
-          <p className="mt-1 border-l-2 border-line pl-3 text-[14px] text-ink/85">{m.text}</p>
+          // Le back met le SQL dans le résultat de l'outil : il s'ouvre d'un clic, avec les premières lignes.
+          <div className="mt-1 border-l-2 border-line pl-3">
+            <p className="text-[14px] text-ink/85">{m.text}</p>
+            {m.sql && (
+              <button
+                onClick={() => setOpen((o) => !o)}
+                className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-semibold text-muted transition hover:border-muted hover:text-ink"
+                aria-expanded={open}
+              >
+                {m.sql.startsWith("--") ? "MODÈLE" : "SQL"} {open ? "▴" : "▾"}
+              </button>
+            )}
+            <AnimatePresence>
+              {open && m.sql && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden"
+                >
+                  <pre className="mt-1.5 whitespace-pre-wrap rounded-lg bg-term p-3 font-mono text-[12px] text-term-ink">{m.sql}</pre>
+                  {!!m.rows?.length && <RowsTable rows={m.rows} />}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         ) : (
           <>
             <p className="mt-1 text-[14.5px] leading-relaxed">{m.text}</p>
@@ -261,8 +310,18 @@ export function DecisionCard({ inv, onApprove }: { inv: Investigation; onApprove
           <StatusLine inv={inv} />
         )}
       </div>
-      <p className="mt-4 border-t border-line pt-3 text-[12px] text-muted">
-        {secs && <>Investigation in {secs} s · </>}cost ${inv.costUsd.toFixed(4)} · mode {inv.llmMode}
+      {inv.status === "awaiting_approval" && inv.mobilePath && <QrApprove path={inv.mobilePath} />}
+      <p className="mt-4 flex flex-wrap items-center gap-x-3 border-t border-line pt-3 text-[12px] text-muted">
+        <span>
+          {secs && <>Investigation in {secs} s · </>}cost ${inv.costUsd.toFixed(4)} · mode {inv.llmMode}
+        </span>
+        {inv.traceUrl ? (
+          <a href={inv.traceUrl} target="_blank" rel="noreferrer" className="font-medium text-accent underline-offset-4 hover:underline">
+            Langfuse trace for this investigation ↗
+          </a>
+        ) : (
+          <span>Langfuse trace: off</span>
+        )}
       </p>
     </motion.div>
   );
