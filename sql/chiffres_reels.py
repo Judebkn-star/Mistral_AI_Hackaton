@@ -84,8 +84,8 @@ def detect(f, name):
     for o in range(((f0 - 1) // REFRESH) * REFRESH, f1 + 1, REFRESH):  # bande rafraîchie toutes les 30 min, horizon 12
         ctx = X[:, :o]; q = f(ctx, H)
         if q is None: return None, None
-        i = kx[("payment", "error_rate")]; lo = max(o, f0 - 1)
-        sc = score("error_rate", series[o:o + H], q[i, :, :]) if False else score("error_rate", series[o:o + H], q[i])
+        i = kx[("payment", "error_rate")]
+        sc = score("error_rate", series[o:o + H], q[i])
         k = first_alert(sc)
         if k is not None and o + k + 1 >= f0:
             d = o + k + 1; return d, (times[d] - times[f0]).total_seconds() / 60

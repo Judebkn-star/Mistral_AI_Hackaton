@@ -1,6 +1,6 @@
 # Données : schéma et durée de la télémétrie
 
-Mesuré le 5 décembre 2026 sur ClickHouse Cloud, base `sentinelle`. Contrat des tables : [CONTRATS.md](CONTRATS.md) §3.
+Mesuré le 5 décembre 2026 sur ClickHouse Cloud, base `sentinelle`. Contrat des tables : [CONTRATS.md](https://github.com/Judebkn-star/Mistral_AI_Hackaton/blob/claude/sentinelle-app/docs/CONTRATS.md) §3.
 
 ## Source rejouée : `sentinelle.requests_5m_history`
 
