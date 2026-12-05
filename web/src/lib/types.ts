@@ -57,7 +57,7 @@ export interface AgentMessage {
 
 export interface SentinelleEvent { type: string; ts: string; data: Record<string, any> }
 
-export interface Health { db: string; llm: string; forecaster: string; tracing: string; sim_now?: string }
+export interface Health { db: string; llm: string; forecaster: string; tracing: string; sim_now?: string; public_url?: string | null; agent_db?: string }
 
 export const METRIC_LABEL: Record<Metric, string> = { rps: "débit", p95_ms: "latence p95", error_rate: "erreurs" };
 export const METRIC_UNIT: Record<Metric, string> = { rps: "req/s", p95_ms: "ms", error_rate: "%" };

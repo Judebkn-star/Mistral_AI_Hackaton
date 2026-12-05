@@ -60,6 +60,53 @@ def test_reject():
             await eng.inject("payment_v23")
             await wait_for(lambda: any(i.status == "awaiting_approval" for i in eng.investigations.values()))
             assert await eng.approve("inv1", "no") == "rejected"
+            # still out of band: blocked, so no new investigation loop after a "no"
+            assert "payment" in eng.active_incidents
+            # a new injection frees it
+            await eng.inject("payment_v23")
+            assert "payment" not in eng.active_incidents
+        finally:
+            await eng.stop()
+    asyncio.run(go())
+
+
+def test_reset_publishes_event():
+    async def go():
+        eng = Engine(settings=Settings(tick_seconds=0.02), deps=make_fakes())
+        await eng.start()
+        try:
+            q = eng.bus.subscribe(replay=False)
+            await eng.reset()
+            types = []
+            while not q.empty():
+                types.append(q.get_nowait().type)
+            assert "reset" in types
+        finally:
+            await eng.stop()
+    asyncio.run(go())
+
+
+def test_ro_store_failure_gives_guarded_view():
+    from sentinelle.db.store import GuardedStore, StoreError
+    async def go():
+        deps = make_fakes()
+        rw = deps.get_store(False)
+
+        def get_store(ro=False):
+            if ro:
+                raise RuntimeError("mauvais mot de passe agent")
+            return rw
+        deps.get_store = get_store
+        eng = Engine(settings=Settings(tick_seconds=0.02), deps=deps)
+        await eng.start()
+        try:
+            assert isinstance(eng.ro_store, GuardedStore) and eng.ro_degraded
+            for bad in ("DROP TABLE sentinelle.requests_5m", "SELECT * FROM sentinelle_admin.injections"):
+                try:
+                    eng.ro_store.query(bad)
+                    raise AssertionError(bad)
+                except StoreError:
+                    pass
         finally:
             await eng.stop()
     asyncio.run(go())

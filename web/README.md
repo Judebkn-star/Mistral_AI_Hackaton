@@ -20,6 +20,15 @@ SENTINELLE_API=http://localhost:8000 npm --prefix web run dev
 
 Si le back ne répond pas, le front bascule sur un moteur de démo hors ligne (`src/lib/demo.ts`). Le badge de l'en-tête affiche alors « Démo hors ligne » au lieu de « En direct ».
 
+## Démo avec le téléphone
+
+```bash
+npm --prefix web run build && npm --prefix web run start   # port 3000, version de production
+scripts/tunnel.sh 3000                                     # tunnel cloudflared vers le port 3000
+```
+
+Copiez l'URL `https://….trycloudflare.com` dans `PUBLIC_URL` du `.env`, puis relancez le back. La carte de décision affiche alors un QR code vers `/m/<id>`, et le lien vers la trace Langfuse de l'enquête.
+
 ## Points à connaître
 
 - Le contrat suivi est `docs/CONTRATS.md` §7. Le flux SSE `/api/stream` est lu dans `src/lib/store.tsx`.
