@@ -1,10 +1,12 @@
-"""Langfuse (OpenTelemetry-based v5) wrapper with a no-op fallback when keys are missing."""
+"""Langfuse (OpenTelemetry-based v5) wrapper with a no-op fallback when keys are missing.
+Every input, output, metadata and comment sent to Langfuse goes through mask_obj first."""
 from __future__ import annotations
 
 import logging
 import os
 from typing import Any
 
+from sentinelle.agents.pii import mask_obj
 from sentinelle.config import Settings
 
 log = logging.getLogger("sentinelle.tracing")
@@ -36,14 +38,14 @@ class LangfuseTrace(NoopTrace):
     def begin_step(self, step, title, input=None):
         self.end_step()
         try:
-            self.cur = self.root.start_observation(name=f"step {step}: {title}", as_type="span", input=input)
+            self.cur = self.root.start_observation(name=f"step {step}: {title}", as_type="span", input=mask_obj(input))
         except Exception as e:  # tracing must never break an investigation
             log.warning("langfuse span: %s", e)
 
     def end_step(self, output=None):
         if self.cur is not None:
             try:
-                self.cur.update(output=output)
+                self.cur.update(output=mask_obj(output))
                 self.cur.end()
             except Exception:
                 pass
@@ -53,7 +55,7 @@ class LangfuseTrace(NoopTrace):
         try:
             parent = self.cur or self.root
             g = parent.start_observation(
-                name=name, as_type="generation", model=model, input=input, output=output,
+                name=name, as_type="generation", model=model, input=mask_obj(input), output=mask_obj(output),
                 usage_details={"input": usage["in"], "output": usage["out"]} if usage else None,
                 cost_details={"total": cost_usd} if cost_usd is not None else None,
                 metadata={"latency_ms": latency_ms})
@@ -63,14 +65,14 @@ class LangfuseTrace(NoopTrace):
 
     def score(self, name, value, comment=None):
         try:
-            self.lf.create_score(name=name, value=float(value), trace_id=self.trace_id, comment=comment)
+            self.lf.create_score(name=name, value=float(value), trace_id=self.trace_id, comment=mask_obj(comment))
         except Exception as e:
             log.warning("langfuse score: %s", e)
 
     def end(self, output=None):
         self.end_step()
         try:
-            self.root.update(output=output)
+            self.root.update(output=mask_obj(output))
             self.root.end()
             self.lf.flush()
         except Exception:
@@ -100,7 +102,7 @@ class Tracer:
         if not self.lf:
             return NoopTrace()
         try:
-            root = self.lf.start_observation(name=name, as_type="span", input=input, metadata=metadata)
+            root = self.lf.start_observation(name=name, as_type="span", input=mask_obj(input), metadata=mask_obj(metadata))
             return LangfuseTrace(self.lf, root)
         except Exception as e:
             log.warning("langfuse trace: %s", e)
@@ -121,7 +123,7 @@ class Tracer:
                 self.lf.create_dataset(name=dataset)
             except Exception:
                 pass
-            self.lf.create_dataset_item(dataset_name=dataset, input=input, expected_output=expected,
+            self.lf.create_dataset_item(dataset_name=dataset, input=mask_obj(input), expected_output=mask_obj(expected),
                                         source_trace_id=trace_id)
         except Exception as e:
             log.warning("langfuse dataset: %s", e)
