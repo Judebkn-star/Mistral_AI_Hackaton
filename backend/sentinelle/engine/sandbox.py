@@ -34,7 +34,8 @@ def execute(deps, store, decision: Decision, sim_now) -> bool:
     """Apply the action on the active injection(s). Blocking."""
     if decision.action == "do_nothing":
         return False
+    svc = decision.target.get("service") or decision.cause.service
     for inj in deps.scenarios.active_injections(store):
-        if deps.scenarios.apply_action(store, inj["injection_id"], decision.action, sim_now):
+        if deps.scenarios.apply_action(store, inj["injection_id"], decision.action, sim_now, service=svc):
             return True
     return False

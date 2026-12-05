@@ -121,12 +121,17 @@ def truth(store: Store, injection_id: str) -> dict:
     return json.loads(r["truth"]) if r else {}
 
 
-def apply_action(store: Store, injection_id: str, action: str, sim_now: datetime) -> bool:
+def apply_action(store: Store, injection_id: str, action: str, sim_now: datetime,
+                 service: str | None = None) -> bool:
+    """Fix the injection only if the action AND, when given, the target service match the truth:
+    a rollback aimed at cart must not repair the payment outage."""
     r = _get(store, injection_id)
     if not r or not r["active"]:
         return False
     t = json.loads(r["truth"])
     if action != t["action"]:
+        return False
+    if service is not None and service.strip().lower() != t["service"]:
         return False
     svc = t["service"]
     if r["scenario"] == "payment_v23":

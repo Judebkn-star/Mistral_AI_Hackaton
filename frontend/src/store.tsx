@@ -23,6 +23,8 @@ const init: State = {
   selService: null, selMetric: null, forecastModel: null,
 };
 export const skey = (s: string, m: string) => `${s}|${m}`;
+// Back timestamps come as "YYYY-MM-DD HH:MM:SS" or ISO: normalise before comparing them as strings.
+const tsKey = (t: string) => t.replace(" ", "T").slice(0, 19);
 const MAX_POINTS = 240;
 
 type Act =
@@ -80,7 +82,8 @@ function reduceEvent(st: State, e: SSEEvent): State {
         let pts = cur.points;
         const last = pts[pts.length - 1];
         const np: SeriesPoint = { ts: p.ts, value: p.value, q10: p.q10, q50: p.q50, q90: p.q90, out: p.out };
-        if (last && last.ts === p.ts) pts = [...pts.slice(0, -1), np];
+        if (last && tsKey(last.ts) === tsKey(p.ts)) pts = [...pts.slice(0, -1), np];
+        else if (last && tsKey(p.ts) < tsKey(last.ts)) pts = [np];  // replay restarted: never mix two days
         else pts = [...pts, np];
         if (pts.length > MAX_POINTS) pts = pts.slice(pts.length - MAX_POINTS);
         // drop forecast points that are now in the past
@@ -91,6 +94,9 @@ function reduceEvent(st: State, e: SSEEvent): State {
       }
       return { ...st, series, services, simNow: d.sim_now };
     }
+    case "reset":
+      // The back rewound the replay (end of history or a reset from another client).
+      return { ...st, series: {}, inv: null, simNow: d?.sim_start ?? null };
     case "forecast": {
       const series = { ...st.series };
       for (const s of d.series as any[]) {
@@ -158,6 +164,8 @@ export const KEY_METRIC: Metric = "rps";
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reduce, init);
   const loadedSeries = useRef<Set<string>>(new Set());
+  const selRef = useRef<string | null>(null);
+  selRef.current = state.selService;
 
   const loadSeries = async (service: string, metric: Metric) => {
     const k = skey(service, metric);
@@ -175,6 +183,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const [h, s, l] = await Promise.all([api.health(), api.services(), api.investigations()]);
       dispatch({ t: "health", v: h }); dispatch({ t: "services", v: s }); dispatch({ t: "list", v: l });
       await Promise.all(s.map((x) => loadSeries(x.service, KEY_METRIC)));
+      const sel = selRef.current;
+      if (sel) (["rps", "p95_ms", "error_rate"] as Metric[]).forEach((m) => loadSeries(sel, m));
       const sick = s.find((x) => x.status === "incident");
       if (sick) {
         const open = l.find((i) => i.status !== "resolved" && i.status !== "rejected" && i.status !== "failed") ?? l[0];
@@ -192,6 +202,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (e.type === "resolved" || e.type === "approved" || e.type === "decision" || e.type === "approval_requested") {
           api.investigations().then((v) => dispatch({ t: "list", v })).catch(() => {});
         }
+        if (e.type === "reset") setTimeout(() => reload(), 400);  // let the back refill the live tables
         if (e.type === "injection") api.investigations().then((v) => dispatch({ t: "list", v })).catch(() => {});
       },
       (ok) => dispatch({ t: "conn", v: ok }),

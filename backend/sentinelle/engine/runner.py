@@ -78,6 +78,7 @@ class Engine:
         self.sim_cur: datetime | None = None             # last replayed bucket
         self.tick_count = 0
         self._watch: dict[str, dict] = {}                # investigation_id -> {service, metric, ok}
+        self._freeze: dict[str, datetime] = {}           # service -> last bucket before its outage
         self._task: asyncio.Task | None = None
         self._inv_task: asyncio.Task | None = None
         self._lock = asyncio.Lock()
@@ -171,8 +172,11 @@ class Engine:
     async def _refresh_forecast(self) -> None:
         s = self.settings
         base = self.sim_cur or (self.sim_start - STEP)
+        # Services with an open incident keep a band forecast from before the outage.
+        self._freeze = {k: v for k, v in self._freeze.items() if k in self.active_incidents}
+        kw = {"frozen": dict(self._freeze)} if self._freeze else {}
         res = await self.db(self.deps.refresh_forecasts, self.store, self.forecaster,
-                            base, s.forecast_horizon_steps)
+                            base, s.forecast_horizon_steps, **kw)
         if not res:
             return
         series = [{"service": r.service, "metric": r.metric,
@@ -220,6 +224,7 @@ class Engine:
             log.info("investigation already running, deferring incident %s (%s)", inc.incident_id, inc.service)
             return
         self.active_incidents[inc.service] = inc.incident_id
+        self._freeze[inc.service] = inc.ts - STEP  # last bucket before the first out-of-band point
         try:
             await self.db(self.store.insert, "anomalies", [{
                 "detected_at": inc.detected_at, "ts": inc.ts, "service": inc.service,
@@ -395,6 +400,7 @@ class Engine:
         self.investigations.clear()
         self.active_incidents.clear()
         self._watch.clear()
+        self._freeze.clear()
         self.bus.clear()
         # tells the fronts to drop their series and investigation: sim time jumps back here
         self.publish("reset", {"sim_start": self.sim_start.isoformat()})

@@ -141,3 +141,45 @@ def test_ro_guard(env):
             ro.query(bad)
     with pytest.raises(StoreError):
         ro.command("TRUNCATE TABLE sentinelle.events")
+
+
+def test_action_must_target_the_right_service(env):
+    """Two outages at once: a rollback aimed at cart fixes cart, never payment."""
+    from types import SimpleNamespace
+    from sentinelle.engine import sandbox
+    from sentinelle.models import Decision
+    s, sc, start = env["s"], env["sc"], env["start"]
+    sc.reset_live(s, start)
+    pay = sc.start(s, "payment_v23", start)
+    cart = sc.start(s, "cart_slow", start + timedelta(minutes=5))
+    assert sc.apply_action(s, pay, "rollback", start, service="cart") is False
+    zero = {"q10": 0, "q50": 0, "q90": 0}
+    d = Decision.model_validate({
+        "action": "rollback", "target": {"service": "cart"},
+        "cause": {"service": "cart", "dimension": "config", "value": None, "change": "", "summary": ""},
+        "range": {"service": "cart", "metric": "p95_ms", "horizon_minutes": 60, "if_nothing": zero, "unit": "ms"},
+        "impact": {"label": "x", "if_nothing": zero, "saved_if_action": zero},
+        "evidence": [], "notify": [], "headline": "x"})
+    assert sandbox.execute(SimpleNamespace(scenarios=sc), s, d, start + timedelta(minutes=10)) is True
+    active = {r["injection_id"] for r in sc.active_injections(s)}
+    assert active == {pay} and cart not in active
+
+
+def test_frozen_band_keeps_outage_out(env):
+    """An outage that lasts across refreshes must stay out of band for its service."""
+    from sentinelle.forecast import MockSeasonalForecaster, refresh_forecasts
+    s, q, sc, start = env["s"], env["q"], env["sc"], env["start"]
+    sc.reset_live(s, start)
+    f = MockSeasonalForecaster()
+    refresh_forecasts(s, f, start - timedelta(minutes=5), 12)
+    sc.start(s, "payment_v23", start)
+    freeze = {"payment": start - timedelta(minutes=5)}
+    now = start
+    for k in range(18):  # 90 min of outage, 3 refreshes
+        now = start + timedelta(minutes=5 * k)
+        tick(env, now)
+        if k % 6 == 5:
+            refresh_forecasts(s, f, now, 12, frozen=freeze)
+    pts = [p for p in q.latest_points(s, now) if p["service"] == "payment" and p["metric"] == "error_rate"]
+    assert pts and pts[0]["out"], pts
+    sc.reset_live(s, start)

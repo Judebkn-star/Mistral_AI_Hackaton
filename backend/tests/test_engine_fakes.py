@@ -32,7 +32,7 @@ def make_fakes():
         start=lambda s, sc, t: (state.update(injected=True, fixed=False), "inj1")[1],
         active_injections=lambda s: [{"injection_id": "inj1"}] if state["injected"] else [],
         tick_statements=lambda b, a: [],
-        apply_action=lambda s, i, a, t: (state.update(fixed=True), True)[1],
+        apply_action=lambda s, i, a, t, service=None: (state.update(fixed=True), True)[1],
     )
 
     def latest_points(s, now):
@@ -54,7 +54,7 @@ def make_fakes():
         forecast_band=lambda s, svc, m, a, b: ("SELECT 2", [{"ts": b, "q10": 0, "q50": 1, "q90": 2}]),
     )
 
-    def refresh(s, f, now, h):
+    def refresh(s, f, now, h, frozen=None):
         return [ForecastResult(service="payment", metric="error_rate", made_at=now, model="fake",
                                model_size="n/a", points=[ForecastPoint(ts=now, q10=0, q50=1, q90=2)])]
 
