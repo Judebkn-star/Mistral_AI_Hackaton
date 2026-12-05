@@ -69,19 +69,21 @@ Qui : @aekzer. Issue : [#1](https://github.com/Judebkn-star/Mistral_AI_Hackaton/
 
 Qui : @nataliamedranosow. Issue : [#2](https://github.com/Judebkn-star/Mistral_AI_Hackaton/issues/2).
 
-- [ ] `12h30` Lancer le téléchargement de Timestral (poids de 837 Mo) : github.com/mistralai/timestral.
-- [ ] `12h45` Récupérer le resource pack sur le Discord Mistral. Charger la télémétrie de la track 2 dans ClickHouse.
-- [ ] `12h45` Écrire le schéma et la durée de la télémétrie dans `docs/DONNEES.md`.
-- [ ] `12h45` Tester l'appel de Timestral depuis SQL. Mesurer sa vitesse sur CPU (office hours). S'il échoue : plan B, Timestral en Python qui écrit dans ClickHouse.
-- [ ] `13h00` Créer la table des prévisions : série, heure de la prévision, horizon, fourchette (q10, q50, q90), taille du modèle.
-- [ ] `13h00` Prévoir le débit, la latence p95 et les erreurs de chaque service, toutes les 5 minutes.
-- [ ] `13h00` Lancer le backtest sur une fenêtre jamais vue : Timestral contre 2 baselines (seuil fixe, même heure la veille). **(preuve minimum)**
-- [ ] `13h45` Écrire la requête de détection : elle donne un score d'anomalie quand la valeur réelle sort de la fourchette.
-- [ ] `13h45` Créer l'utilisateur ClickHouse en lecture seule des agents, avec une limite de temps et de lignes.
-- [ ] `13h45` Écrire en SQL les 3 pannes à injecter : paiement cassé après le déploiement v2.3, panier qui ralentit, pic de trafic juste après un déploiement.
-- [ ] `14h45` Calculer le chiffre 1 : l'avance sur la panne, contre le seuil fixe.
-- [ ] `14h45` Calculer le chiffre 4 : les paiements sauvés, avec leur fourchette (q90).
-- [ ] `15h15` Écrire les résultats dans `docs/RESULTATS.md` : les 4 chiffres, l'écart avec les 2 baselines, les ratés expliqués. **(preuve minimum)**
+Cases cochées d'après les fichiers présents dans `sql/`, `backend/sentinelle/forecast/` et `docs/` : le SQL n'a pas encore été exécuté de bout en bout sur ClickHouse par une relecture indépendante.
+
+- [x] `12h30` Lancer le téléchargement de Timestral (poids de 837 Mo) : github.com/mistralai/timestral.
+- [x] `12h45` Récupérer le resource pack sur le Discord Mistral. Charger la télémétrie de la track 2 dans ClickHouse.
+- [x] `12h45` Écrire le schéma et la durée de la télémétrie dans `docs/DONNEES.md`.
+- [x] `12h45` Tester l'appel de Timestral depuis SQL. Mesurer sa vitesse sur CPU (office hours). S'il échoue : plan B, Timestral en Python qui écrit dans ClickHouse.
+- [x] `13h00` Créer la table des prévisions : série, heure de la prévision, horizon, fourchette (q10, q50, q90), taille du modèle.
+- [x] `13h00` Prévoir le débit, la latence p95 et les erreurs de chaque service, toutes les 5 minutes.
+- [x] `13h00` Lancer le backtest sur une fenêtre jamais vue : Timestral contre 2 baselines (seuil fixe, même heure la veille). **(preuve minimum)**
+- [x] `13h45` Écrire la requête de détection : elle donne un score d'anomalie quand la valeur réelle sort de la fourchette.
+- [x] `13h45` Créer l'utilisateur ClickHouse en lecture seule des agents, avec une limite de temps et de lignes.
+- [x] `13h45` Écrire en SQL les 3 pannes à injecter : paiement cassé après le déploiement v2.3, panier qui ralentit, pic de trafic juste après un déploiement.
+- [x] `14h45` Calculer le chiffre 1 : l'avance sur la panne, contre le seuil fixe.
+- [x] `14h45` Calculer le chiffre 4 : les paiements sauvés, avec leur fourchette (q90).
+- [x] `15h15` Écrire les résultats dans `docs/RESULTATS.md` : les 4 chiffres, l'écart avec les 2 baselines, les ratés expliqués. **(preuve minimum)**
 
 ### Python : agents et Langfuse
 

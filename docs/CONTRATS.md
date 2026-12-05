@@ -33,7 +33,7 @@ Base `sentinelle` :
 
 | Table | Colonnes | Rôle |
 |---|---|---|
-| `requests_5m_history` | ts DateTime, service, endpoint, version, region, host (LowCardinality(String)), requests UInt32, errors UInt32, p95_ms Float32 | Source rejouée. Dev : générée. Réel : mappée depuis la télémétrie de la track 2 (`sql/mapping_track2.sql`). |
+| `requests_5m_history` | ts DateTime, service, endpoint, version, region, host (LowCardinality(String)), requests UInt32, errors UInt32, p95_ms Float32 | Source rejouée. Dev : générée. Réel : non mappée (la vraie télémétrie n a ni version ni hôte), voir `sql/02_load_real.py` et `docs/DONNEES.md`. |
 | `events_history` | ts DateTime, service, kind ('deploy','config','rollback','scale'), version String, detail String (français) | Changements de la source. |
 | `requests_5m` | même schéma que `requests_5m_history` | Le « direct » : rempli seau par seau par le rejeu, pannes appliquées. |
 | `events` | même schéma que `events_history` | Changements du « direct ». |
