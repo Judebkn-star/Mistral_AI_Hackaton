@@ -55,6 +55,14 @@ async def fill_tools(env: AgentEnv, data: dict, agent: str, step: int) -> dict:
         band: Band = i["band"]
         data["impact"] = Impact(label=i["extra"]["label"], if_nothing=band,
                                 saved_if_action=band if data.get("action") != "do_nothing" else None).model_dump()
+        if data.get("action") == "scale_up":
+            data["target"] = {"service": svc, "capacity": "+50%"}   # same target as the rules agent
+        if data.get("action") == "rollback":
+            tgt = data.get("target") if isinstance(data.get("target"), dict) else {}
+            if data["cause"].get("dimension") == "config":
+                data["target"] = {"service": svc, "config": "précédente"}
+            elif len(str(tgt.get("to_version") or "")) > 15:   # Mistral sometimes writes a sentence here
+                data["target"] = {"service": svc, "to_version": "précédente"}
         if len(str(data.get("headline") or "")) > HEADLINE_MAX:
             data["headline"] = _phone_headline(data, svc, band)
     return data
@@ -67,8 +75,10 @@ def _phone_headline(data: dict, svc: str, band: Band) -> str:
     """Same templates as the rules agent, filled with the tool numbers."""
     act, target = data.get("action"), data.get("target") or {}
     saved = "paiements sauvés" if svc == "payment" else "requêtes sauvées"
-    if act == "rollback" and target.get("to_version"):
+    if act == "rollback" and target.get("to_version") and target["to_version"] != "précédente":
         return f"Revenir à {svc} {target['to_version']} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
+    if act == "rollback" and target.get("to_version"):
+        return f"Revenir à la version précédente de {svc} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
     if act == "rollback":
         return f"Revenir à la config précédente de {svc} : ~{band.q50:.0f} {saved} par heure (q90 : {band.q90:.0f})"
     if act == "scale_up":
