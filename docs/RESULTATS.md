@@ -2,7 +2,39 @@
 
 Fenêtre jamais vue : le dernier jour de l'historique, du 2026-12-04 12:00 au 2026-12-05 11:55. Contexte : les 3 jours d'avant. Modèle : Timestral-209M, CPU, zéro-shot. Scripts : `sql/backtest.py` (backtest, écrit dans `backtest_results`) et `sql/chiffres.py` (chiffres 1 et 4, lecture seule). Les données sont dans [DONNEES.md](DONNEES.md).
 
-## Les 4 chiffres
+## Sur la vraie télémétrie de la track 2
+
+Source : `otel_v2.otel_traces_1m` sur le serveur public `demo` (boutique de démo OpenTelemetry), lue en lecture seule par `sql/chiffres_reels.py`. 16 services × {rps, error_rate, durée moyenne} = 48 séries, pas de 5 min, du 2026-10-22 02:30 au 2026-10-24 02:30. Pas de p95 dans cette table : la latence est la durée moyenne.
+
+Vraie panne : `payment` à environ 39 % d'erreurs, du 2026-10-22 23:30 au 2026-10-23 03:30.
+
+| # | Chiffre (vraie panne) | Valeur |
+|---|---|---|
+| 1 | Avance sur la panne, contre un seuil fixe | **0 min.** Timestral et le seuil fixe alertent tous deux à 23:35, soit 5 min après le début. Avant la panne, **4** fausses alertes pour Timestral contre **11** pour le seuil fixe (15 origines horaires × 48 séries). « Même heure la veille » n'est pas évaluable : moins de 24 h de contexte avant la panne. |
+| 4 | Paiements sauvés, avec fourchette | **~47 800** échecs de paiement évités si retour arrière dès l'alerte (47 815 échecs réels jusqu'à la fin de la panne, niveau normal ~0). Sur l'heure qui suit l'alerte, Timestral prévoit q10 8 / q50 2 738 / q90 10 045 ; le réel est **12 046, hors fourchette**. |
+
+Backtest réel, après la panne (du 2026-10-23 03:40 au 2026-10-24 02:30, 22 origines horaires, horizon 1 h) :
+
+| Mesure | Timestral | Même heure la veille | Seuil fixe |
+|---|---|---|---|
+| rps | **0,71** | 1,87 | 1,14 |
+| error_rate | **0,0001** | 0,0001 | 0,0065 |
+| durée moyenne (ms) | **15,1** | 17,3 | 40,1 |
+
+Couverture de la bande q10–q90 : Timestral 0,86, même heure la veille 0,86, seuil fixe 0,94 (cible 0,80).
+
+Ratés sur la vraie télémétrie :
+- **Pas d'avance non plus.** La vraie panne démarre aussi d'un coup (0 % puis ~40 % d'erreurs en quelques minutes). Timestral gagne en fausses alertes (4 contre 11), pas en vitesse.
+- **Fourchette du chiffre 4 en échec.** Le réel (12 046) dépasse q90 (10 045) : avec 5 minutes de panne dans le contexte, Timestral sous-estime la durée. Le chiffre de ~47 800 est un réel, pas une prévision, et suppose un retour arrière sans délai humain et que la panne dure jusqu'à 03:30 sans correctif.
+- **Contexte contaminé.** Les premières origines du backtest contiennent la panne dans leur contexte (les données ne couvrent que 2 jours). Cela pénalise surtout le seuil fixe (error_rate 0,0065) et gêne un peu Timestral.
+- **Couverture plus lâche qu'attendu** (0,86 contre 0,80) : bandes un peu trop larges sur seulement 22 origines.
+- **Pas de découpage version/hôte** dans cette table : l'enquête de la vraie panne ne peut pas isoler la version fautive avec ces seules données.
+
+## Sur l'historique généré (mode dev)
+
+Les résultats ci-dessous viennent de l'historique de `requests_5m_history`, probablement généré, avec une panne `payment_v23` que nous avons injectée (échelon). Ils servent de contrôle, la vraie télémétrie fait foi.
+
+## Les 4 chiffres (historique généré)
 
 | # | Chiffre | Valeur |
 |---|---|---|
