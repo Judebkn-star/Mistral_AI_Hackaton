@@ -102,8 +102,11 @@ def llm_view(res: dict) -> str:
 
 class Toolbox:
     def __init__(self, store, forecaster, settings: Settings, sim_now: Callable[[], datetime],
-                 incident: Incident, queries: Any = None, context_steps: int | None = None):
+                 incident: Incident, queries: Any = None, context_steps: int | None = None,
+                 context_store: Any = None):
+        # context_store: fixed-function reads (context_matrix) need an unlimited store; the read-only guard adds LIMIT 200
         self.store, self.forecaster, self.settings = store, forecaster, settings
+        self.context_store = context_store or store
         self.sim_now, self.incident = sim_now, incident
         self._queries = queries
         self.context_steps = context_steps or settings.context_steps
@@ -170,7 +173,7 @@ class Toolbox:
     async def _forecast(self, service: str, metric: str, horizon_minutes: int = 60) -> ForecastResult:
         steps = max(1, int(horizon_minutes) // 5)
         now = self.sim_now()
-        ctx = await asyncio.to_thread(self.q.context_matrix, self.store, [(service, metric)], now, self.context_steps)
+        ctx = await asyncio.to_thread(self.q.context_matrix, self.context_store, [(service, metric)], now, self.context_steps)
         out = await asyncio.to_thread(self.forecaster.forecast, np.asarray(ctx, dtype=float), steps)
         arr = np.asarray(out)[0]
         pts = [ForecastPoint(ts=now + timedelta(minutes=5 * (i + 1)), q10=float(arr[i, 0]), q50=float(arr[i, 1]),

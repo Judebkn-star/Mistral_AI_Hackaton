@@ -30,7 +30,7 @@ class MockSeasonalForecaster:
     name = "mock-seasonal"
     size = "n/a"
 
-    def __init__(self, inflate: float = 1.25, decay: float = 0.9):
+    def __init__(self, inflate: float = 1.5, decay: float = 0.9):
         self.inflate = inflate
         self.decay = decay
 
@@ -44,23 +44,25 @@ class MockSeasonalForecaster:
         if have_day:
             y = x[: T - DAY]               # values one day before each point of x[DAY:]
             cur = x[DAY:]
-            res = cur - y
-            res = res[~np.isnan(res)][-DAY:]
-            # smoothed yesterday, 3-point
+            m_ = (cur + y) / 2
+            ok = ~np.isnan(m_) & (m_ > 1e-9)
+            res = ((cur - y)[ok] / m_[ok])[-DAY:]   # relative day-over-day residual
             yday = np.array([_nanmean(x[T - DAY + k - 1: T - DAY + k + 2], last) for k in range(horizon)])
             recent_now = _nanmean(x[-6:], last)
             recent_y = _nanmean(x[T - DAY - 6: T - DAY], recent_now)
             shift = recent_now - recent_y
             med = yday + shift * self.decay ** np.arange(1, horizon + 1)
-            sigma = 1.4826 * np.median(np.abs(res - np.median(res))) if res.size > 20 else 0.0
-            sigma = sigma / np.sqrt(2) * 1.1 if sigma else 0.0
+            sigma_rel = 1.4826 * np.median(np.abs(res - np.median(res))) / np.sqrt(2) * 1.1 if res.size > 20 else 0.0
+            sigma = sigma_rel * max(float(np.mean(med)), 1e-9) if sigma_rel else 0.0
+            sig_k = sigma_rel * np.maximum(med, 1e-9)
         else:
             d = np.diff(x)
             d = d[~np.isnan(d)]
             sigma = float(np.std(d)) / np.sqrt(2) if d.size > 5 else 0.1 * abs(last)
             med = np.full(horizon, last)
-        sigma = max(sigma, 1e-9 + 0.01 * abs(last))
-        spread = sigma * Z80 * self.inflate * (1 + 0.02 * np.arange(horizon))
+            sig_k = np.full(horizon, sigma)
+        sig_k = np.maximum(sig_k, 1e-9 + 0.01 * np.abs(med))
+        spread = sig_k * Z80 * self.inflate * (1 + 0.02 * np.arange(horizon))
         out[:, 1] = med
         out[:, 0] = med - spread
         out[:, 2] = med + spread
