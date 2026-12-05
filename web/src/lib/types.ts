@@ -6,7 +6,9 @@ export type Scenario = "payment_v23" | "cart_slow" | "spike_after_deploy";
 
 export interface Band { q10: number; q50: number; q90: number }
 
-export interface SeriesPoint { ts: string; value: number; q10: number; q50: number; q90: number; out: boolean }
+// q10, q50 et q90 valent null quand aucune prévision ne couvre ce point (historique chargé au démarrage).
+export interface SeriesPoint { ts: string; value: number; q10: number | null; q50: number | null; q90: number | null; out: boolean }
+export interface ForecastPoint { ts: string; q10: number; q50: number; q90: number }
 
 export interface Incident {
   incident_id: string;
@@ -55,7 +57,7 @@ export interface AgentMessage {
 
 export interface SentinelleEvent { type: string; ts: string; data: Record<string, any> }
 
-export interface Health { db: string; llm: string; forecaster: string; tracing: string; sim_now?: string }
+export interface Health { db: string; llm: string; forecaster: string; tracing: string; sim_now?: string; public_url?: string | null; agent_db?: string }
 
 export const METRIC_LABEL: Record<Metric, string> = { rps: "throughput", p95_ms: "p95 latency", error_rate: "errors" };
 export const METRIC_UNIT: Record<Metric, string> = { rps: "req/s", p95_ms: "ms", error_rate: "%" };
@@ -83,3 +85,7 @@ export function fmtValue(metric: Metric, v: number): string {
   if (metric === "p95_ms") return `${Math.round(v)} ms`;
   return `${v >= 100 ? Math.round(v) : v.toFixed(1)} req/s`;
 }
+
+// Le back envoie le temps simulé sans fuseau ("2026-12-03T16:10:00"). C'est de l'UTC : sans ce "Z",
+// le navigateur le lirait en heure locale et l'horloge afficherait une heure d'écart.
+export const parseTs = (ts: string) => new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(ts) ? ts : `${ts}Z`);

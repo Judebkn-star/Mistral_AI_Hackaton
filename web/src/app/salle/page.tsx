@@ -104,7 +104,7 @@ export default function SallePage() {
               )}
             </AnimatePresence>
             <div className="mt-4">
-              <LiveChart points={points} metric={metric} />
+              <LiveChart points={points} metric={metric} forecast={s.forecast[`${service}:${metric}`]} />
             </div>
           </section>
 

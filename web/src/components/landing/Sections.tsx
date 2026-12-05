@@ -227,14 +227,15 @@ export function Proof() {
         <Reveal>
           <p className="text-[14px] font-semibold text-accent">The proof</p>
           <h2 className="mt-3 max-w-[820px] font-serif text-[38px] leading-[1.05] sm:text-[56px]">
-            Measured on the real track 2 outage, not on a mock-up.
+            Measured on the real track 2 outage and on our demo outages, not on a mock-up.
           </h2>
         </Reveal>
-        <div className="mt-14 grid gap-px overflow-hidden rounded-[24px] bg-inv-ink/15 md:grid-cols-3">
+        <div className="mt-14 grid gap-px overflow-hidden rounded-[24px] bg-inv-ink/15 md:grid-cols-2 lg:grid-cols-4">
           {[
             { big: <><CountUp to={4} /> <span className="opacity-50">vs</span> <CountUp to={11} /></>, label: "false alerts before the outage", note: "Timestral against a fixed threshold, on 48 series of the demo shop." },
             { big: <>≈ <CountUp to={47800} /></>, label: "avoidable payment failures", note: "If the rollback runs at the alert, with no human delay. A real figure, not a forecast." },
-            { big: <><CountUp to={1.5} decimals={1} /> ¢</>, label: "the cost of one investigation", note: "Mistral Large 4 and Small, measured on a test run. Every call is traced in Langfuse." },
+            { big: <><CountUp to={2} /> <span className="opacity-50">of</span> <CountUp to={3} /></>, label: "exact causes found", note: "Real evaluation, one run per demo outage. Right service and right action 3 times out of 3; the miss leaves out the version number." },
+            { big: <><CountUp to={4} /> ¢</>, label: "the cost of one investigation", note: "Mistral Large 4 and Small with Timestral-209M: $0.040 and 47 s on average, every call traced in Langfuse." },
           ].map((x, i) => (
             <Reveal key={i} delay={i * 0.1} className="h-full">
               <div className="flex h-full flex-col gap-3 bg-inv p-8">
@@ -248,7 +249,7 @@ export function Proof() {
         <Reveal delay={0.2}>
           <p className="mt-6 max-w-[820px] text-[14px] leading-relaxed opacity-60">
             What we do not hide: on this outage, Timestral alerts at the same moment as the fixed threshold. It wins on false alerts,
-            not on speed. The misses are explained in the dashboard.
+            not on speed. The agent evaluation rests on only 3 runs. The misses are explained in the dashboard.
           </p>
         </Reveal>
       </div>

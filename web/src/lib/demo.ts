@@ -109,7 +109,7 @@ export class DemoEngine {
     return out;
   }
 
-  private point(service: string, metric: Metric, t: number): SeriesPoint {
+  private point(service: string, metric: Metric, t: number): SeriesPoint & Band {
     const q50 = expected(service, metric, t);
     const b = band(metric, q50);
     const amp = metric === "error_rate" ? 0.35 : 0.09;
@@ -208,7 +208,7 @@ export class DemoEngine {
     this.timeouts.push(setTimeout(fn, ms));
   }
 
-  private openIncident(cur: SeriesPoint & { service: string; metric: Metric }) {
+  private openIncident(cur: SeriesPoint & Band & { service: string; metric: Metric }) {
     const sc = this.active!.scenario;
     const id = `inv-${sc}-${++this.counter}`;
     this.investigation = { id, scenario: sc, awaiting: false, inBand: 0 };

@@ -1,0 +1,78 @@
+{
+  "source": "docs/RESULTATS.md (Natalia, Timestral-209M sur CPU, zéro-shot)",
+  "window": {
+    "start": "2026-12-04T12:00:00",
+    "end": "2026-12-05T11:55:00"
+  },
+  "lead_time_min": 0,
+  "lead_time_detail": "0 min d'avance sur panne en échelon (détection à 5 min) ; 1 fausse alerte pour Timestral contre 2 (seuil fixe) et 6 (même heure la veille). Sur la vraie télémétrie track 2 : 0 min, 4 fausses alertes contre 11.",
+  "payments_saved": {
+    "label": "paiements /charge sauvés dans l'heure (médiane 11 pannes)",
+    "real_saved": 3145,
+    "q10": 78,
+    "q50": 2278,
+    "q90": 3817,
+    "real_track2_4h_saved": 47800
+  },
+  "models": {
+    "Timestral-209M": {
+      "mae": 0.71,
+      "coverage_80": 0.86,
+      "false_alerts": 4,
+      "by_metric_track2": {
+        "rps": 0.71,
+        "error_rate": 0.0001,
+        "avg_duration_ms": 15.1
+      },
+      "by_metric_demo": {
+        "rps": 0.43,
+        "p95_ms": 2.93,
+        "error_rate": 0.0011,
+        "coverage_80": 0.81,
+        "false_alerts": 1
+      }
+    },
+    "same-hour-yesterday": {
+      "mae": 1.87,
+      "coverage_80": 0.86,
+      "by_metric_track2": {
+        "rps": 1.87,
+        "error_rate": 0.0001,
+        "avg_duration_ms": 17.3
+      },
+      "by_metric_demo": {
+        "rps": 0.60,
+        "p95_ms": 4.12,
+        "error_rate": 0.0014,
+        "coverage_80": 0.81,
+        "false_alerts": 6
+      }
+    },
+    "fixed-threshold": {
+      "mae": 1.14,
+      "coverage_80": 0.94,
+      "false_alerts": 11,
+      "by_metric_track2": {
+        "rps": 1.14,
+        "error_rate": 0.0065,
+        "avg_duration_ms": 40.1
+      },
+      "by_metric_demo": {
+        "rps": 7.57,
+        "p95_ms": 9.51,
+        "error_rate": 0.0012,
+        "coverage_80": 0.81,
+        "false_alerts": 2
+      }
+    },
+    "_forecaster": {
+      "name": "Timestral-209M",
+      "size": "209M"
+    }
+  },
+  "notes": [
+    "Prévision : Timestral-209M (CPU, zéro-shot). MAE affiché dans le graphe : débit (rps) sur la vraie télémétrie de la track 2 (otel_v2.otel_traces_1m, 48 séries, 22 origines horaires).",
+    "Sur la vraie panne track 2 (payment ~39 % d'erreurs, 4 h) : 0 min d'avance, 4 fausses alertes contre 11 pour le seuil fixe, ~47 800 échecs évités.",
+    "Sur l'historique de démo (27 séries, 11 pannes payment_v23) : −29 % de MAE sur rps et p95 vs même heure la veille, 1 fausse alerte contre 2 et 6, ~3 145 paiements sauvés dans l'heure (q50 prévu 2 278, q10–q90 : 78–3 817)."
+  ]
+}
