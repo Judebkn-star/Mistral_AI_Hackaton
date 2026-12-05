@@ -26,3 +26,6 @@ weights/
 # Système
 .DS_Store
 Thumbs.db
+
+# Python (paquets installés en local)
+*.egg-info/
