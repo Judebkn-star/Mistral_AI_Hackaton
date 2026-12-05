@@ -26,3 +26,7 @@ weights/
 # Système
 .DS_Store
 Thumbs.db
+
+# Données locales (chDB) et résultats générés
+.data/
+*.tsbuildinfo
