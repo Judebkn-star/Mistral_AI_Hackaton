@@ -109,6 +109,7 @@ export function HeroText() {
         <a href="#proof" className="rounded-full bg-panel-2 px-7 py-3.5 text-[17px] font-semibold transition hover:-translate-y-0.5 hover:bg-line">
           See the figures
         </a>
+        <BriefingButton />
       </motion.div>
     </div>
   );
@@ -222,7 +223,7 @@ export function HowItWorks() {
 
 export function Proof() {
   return (
-    <section id="proof" className="scroll-mt-24 bg-inv py-28 text-inv-ink">
+    <section id="proof" className="scroll-mt-24 bg-[#141414] py-28 text-[#f5f2ec]">
       <div className="mx-auto max-w-[1240px] px-6">
         <Reveal>
           <p className="text-[14px] font-semibold text-accent">The proof</p>
@@ -230,7 +231,7 @@ export function Proof() {
             Measured on the real track 2 outage and on our demo outages, not on a mock-up.
           </h2>
         </Reveal>
-        <div className="mt-14 grid gap-px overflow-hidden rounded-[24px] bg-inv-ink/15 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-14 grid gap-px overflow-hidden rounded-[24px] bg-[#f5f2ec]/15 md:grid-cols-2 lg:grid-cols-4">
           {[
             { big: <><CountUp to={4} /> <span className="opacity-50">vs</span> <CountUp to={11} /></>, label: "false alerts before the outage", note: "Timestral against a fixed threshold, on 48 series of the demo shop." },
             { big: <>≈ <CountUp to={47800} /></>, label: "avoidable payment failures", note: "If the rollback runs at the alert, with no human delay. A real figure, not a forecast." },
@@ -238,8 +239,8 @@ export function Proof() {
             { big: <><CountUp to={4} /> ¢</>, label: "the cost of one investigation", note: "Mistral Large 4 and Small with Timestral-209M: $0.040 and 47 s on average, every call traced in Langfuse." },
           ].map((x, i) => (
             <Reveal key={i} delay={i * 0.1} className="h-full">
-              <div className="flex h-full flex-col gap-3 bg-inv p-8">
-                <span className="font-serif text-[64px] leading-none">{x.big}</span>
+              <div className="flex h-full flex-col gap-3 bg-[#141414] p-8">
+                <span className="ch-yellow font-serif text-[64px] leading-none">{x.big}</span>
                 <span className="text-[17px] font-semibold">{x.label}</span>
                 <span className="text-[14px] leading-relaxed opacity-60">{x.note}</span>
               </div>
@@ -352,5 +353,26 @@ export function Footer() {
       <span>"Ahead of Time" hackathon, Paris, December 5, 2026.</span>
       <span className="ml-auto">Team Sentinelle</span>
     </footer>
+  );
+}
+
+/* ---------- Voice briefing (ElevenLabs) ---------- */
+function BriefingButton() {
+  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const toggle = () => {
+    const a = audio ?? new Audio("/briefing.mp3");
+    if (!audio) {
+      a.onended = () => setPlaying(false);
+      setAudio(a);
+    }
+    if (playing) { a.pause(); setPlaying(false); } else { a.play(); setPlaying(true); }
+  };
+  return (
+    <button onClick={toggle} className="flex items-center gap-2 rounded-full border border-line px-6 py-3.5 text-[17px] font-semibold transition hover:border-ink" aria-pressed={playing}>
+      <span className={`h-2.5 w-2.5 rounded-full bg-accent ${playing ? "animate-pulse" : ""}`} />
+      {playing ? "Pause the 3 a.m. call" : "Hear the 3 a.m. call"}
+      <span className="text-[12px] font-medium text-muted">voice by ElevenLabs</span>
+    </button>
   );
 }

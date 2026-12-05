@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap");
 @import "tailwindcss";
 
 /* Sentinelle : clair et chaud, avec un mode sombre aux mêmes couleurs (docs/SPECS.md).
@@ -6,18 +7,18 @@
 
 :root,
 [data-theme="light"] {
-  --bg: #faf7f2;
-  --glow: rgba(242, 85, 51, 0.12);
-  --panel: #ffffff;
-  --panel-2: #f5f0e9;
-  --line: #ece5db;
-  --ink: #111110;
-  --muted: #66605a;
-  --inv: #0f0e0d;
+  --bg: #f5f4ef;
+  --glow: rgba(250, 80, 15, 0.12);
+  --panel: #fbfbf8;
+  --panel-2: #edece6;
+  --line: #e4e3de;
+  --ink: #000000;
+  --muted: #5b5a55;
+  --inv: #000000;
   --inv-ink: #f5f2ec;
-  --accent: #f25533;
+  --accent: #fa500f;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(242, 85, 51, 0.12);
+  --accent-soft: rgba(250, 80, 15, 0.12);
   --red: #c8291c;
   --red-soft: rgba(200, 41, 28, 0.09);
   --green: #1d8a4e;
@@ -35,16 +36,16 @@
 }
 
 [data-theme="dark"] {
-  --bg: #12100e;
+  --bg: #141416;
   --glow: rgba(255, 106, 69, 0.1);
-  --panel: #1c1916;
-  --panel-2: #26221e;
-  --line: #35302a;
-  --ink: #f3eee8;
-  --muted: #a39a90;
-  --inv: #f3eee8;
-  --inv-ink: #12100e;
-  --accent: #ff6a45;
+  --panel: #1a1a1d;
+  --panel-2: #222226;
+  --line: #2c2c30;
+  --ink: #f6f5ee;
+  --muted: #9a9a94;
+  --inv: #f6f5ee;
+  --inv-ink: #141416;
+  --accent: #ff8205;
   --accent-ink: #1a0d08;
   --accent-soft: rgba(255, 106, 69, 0.16);
   --red: #ff5b4f;
@@ -57,8 +58,8 @@
   --term: #0d0c15;
   --term-ink: #e9e7f2;
   --term-muted: #8e8aa3;
-  --stage-from: #0a0908;
-  --stage-to: #1b1612;
+  --stage-from: #0e0e10;
+  --stage-to: #18181b;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
@@ -85,7 +86,7 @@
   --color-term-ink: var(--term-ink);
   --color-term-muted: var(--term-muted);
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-mono: "Space Mono", var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", system-ui, sans-serif;
   --shadow-card: var(--shadow);
 }
@@ -100,8 +101,8 @@ body {
 }
 /* Titres : sans de type SF, gras, serrés. */
 .font-serif {
-  font-weight: 650;
-  letter-spacing: -0.035em;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   font-feature-settings: "ss01", "cv11";
 }
 .stage {
@@ -116,6 +117,15 @@ body {
   box-shadow: none;
   padding-inline: 0;
 }
+/* Mistral-style row of blocks: yellow to red. ClickHouse yellow for figures on black. */
+.mistral-stripe { display: flex; height: 8px; }
+.mistral-stripe > i { flex: 1; }
+.mistral-stripe > i:nth-child(1) { background: #ffd800; }
+.mistral-stripe > i:nth-child(2) { background: #ffaf00; }
+.mistral-stripe > i:nth-child(3) { background: #ff8205; }
+.mistral-stripe > i:nth-child(4) { background: #fa500f; }
+.mistral-stripe > i:nth-child(5) { background: #e10500; }
+.ch-yellow { color: #faff69; }
 .chip-orch { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }
 .chip-critic { background: color-mix(in srgb, var(--plum) 15%, transparent); color: var(--plum); }
 .chip-judge { background: color-mix(in srgb, var(--amber) 17%, transparent); color: var(--amber); }
@@ -126,3 +136,34 @@ body {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Mistral design system: flat, small radii (4-8px), no shadows, Space Mono labels. */
+[class*="rounded-["], .rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-lg { border-radius: 8px !important; }
+a.rounded-full, button.rounded-full, .rounded-full.px-2\.5 { border-radius: 6px !important; }
+.shadow-card, [class*="shadow-["] { box-shadow: none !important; }
+.font-semibold { font-weight: 500; }
+.uppercase { font-family: var(--font-mono); letter-spacing: 0.04em; }
+.mistral-stripe { height: 12px; }
+
+/* Mistral-style pixel scene: blocky shapes, stepped motion, grid lines. */
+.px-grid {
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: 25% 100%;
+}
+.px { image-rendering: pixelated; shape-rendering: crispEdges; }
+.px-rise { animation: px-rise 0.9s steps(6) both; }
+.px-bob { animation: px-bob 1.6s steps(3) infinite alternate; }
+.px-diamond { transform: rotate(45deg); animation: px-diamond 2.4s steps(4) infinite alternate; }
+.px-blink { animation: px-blink 1.2s steps(2) infinite; }
+.px-walk { animation: px-walk 14s steps(56) infinite; }
+.px-alarm { animation: px-alarm 0.6s steps(2) infinite; }
+@keyframes px-rise { from { transform: translateY(110%); } to { transform: none; } }
+@keyframes px-bob { to { transform: translateY(-12px); } }
+@keyframes px-diamond { from { transform: rotate(45deg) translateY(0); } to { transform: rotate(45deg) translate(-10px, -10px); } }
+@keyframes px-blink { 50% { opacity: 0.15; } }
+@keyframes px-walk { from { transform: translateX(0); } to { transform: translateX(calc(100vw - 80px)); } }
+@keyframes px-alarm { 50% { background: #ffd800; } }
+.px-bands > i { display: block; height: 56px; }
+.px-bands > i:nth-child(1) { background: #f07a0f; }
+.px-bands > i:nth-child(2) { background: #ef4136; }
+.px-bands > i:nth-child(3) { background: #e8112a; }
