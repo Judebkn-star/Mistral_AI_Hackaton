@@ -104,6 +104,26 @@ def test_detect_after_injection(env):
     assert found[1].metric == "error_rate" and found[1].score > 0.5
 
 
+def test_detect_ignores_low_volume_error_rate(env):
+    s, q, sc, start = env["s"], env["q"], env["sc"], env["start"]
+    sc.reset_live(s, start)
+    t0, t1 = start, start + timedelta(minutes=5)
+    s.insert("requests_5m", [
+        dict(ts=t0, service="payment", endpoint="/charge", version="v2.2", region="eu-west", host="payment-1",
+             requests=20, errors=8, p95_ms=300.0),
+        dict(ts=t1, service="payment", endpoint="/charge", version="v2.2", region="eu-west", host="payment-1",
+             requests=20, errors=8, p95_ms=300.0),
+    ])
+    s.insert("forecasts", [
+        dict(made_at=t0 - timedelta(minutes=5), ts=t0, step=1, service="payment", metric="error_rate",
+             q10=0.002, q50=0.005, q90=0.01, model="mock-seasonal", model_size="n/a"),
+        dict(made_at=t0 - timedelta(minutes=5), ts=t1, step=2, service="payment", metric="error_rate",
+             q10=0.002, q50=0.005, q90=0.01, model="mock-seasonal", model_size="n/a"),
+    ])
+    inc = [i for i in q.detect(s, t1) if i.service == "payment" and i.metric == "error_rate"]
+    assert inc == []
+
+
 def test_ro_guard(env):
     ro = env["ro"]
     assert ro.query("SELECT count() c FROM sentinelle.requests_5m")[0]["c"] >= 0
